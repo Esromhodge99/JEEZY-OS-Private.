@@ -552,7 +552,7 @@ h1{font-size:18px;letter-spacing:4px}
   }else{
     setTimeout(releaseBoot,2200);
   }
-  window.addEventListener('load',function(){setTimeout(releaseBoot,300);},{once:true});
+  // Keep the single startup sequence visible until its 2.2s timer or skip.
   document.addEventListener('click',function(event){
     var target=event.target&&event.target.closest?event.target.closest('#skipBoot'):null;
     if(target){event.preventDefault();releaseBoot();}
@@ -613,7 +613,7 @@ dialog{position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 96px - env(sa
 (function(){function init(){var visual=document.querySelector('.visual');if(!visual||document.getElementById('jeezyUfo'))return;
 if(getComputedStyle(visual).position==='static')visual.style.position='relative';
 var u=document.createElementNS('http://www.w3.org/2000/svg','svg');u.id='jeezyUfo';u.setAttribute('viewBox','0 0 100 46');u.setAttribute('aria-label','Floating UFO');u.innerHTML='<path d="M34 24 Q38 3 50 4 Q65 3 68 24" fill="#8ce8ed" stroke="#d5faff" stroke-width="2"/><ellipse cx="50" cy="26" rx="43" ry="10" fill="#8396a6" stroke="#dce6f0" stroke-width="2"/><path d="M12 28 Q50 48 88 28" fill="#3a5266"/><g fill="#b8ff8c"><circle cx="28" cy="29" r="2.5"/><circle cx="50" cy="32" r="2.5"/><circle cx="72" cy="29" r="2.5"/></g>';visual.appendChild(u);}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();</script><div id="jeezyLock" role="dialog" aria-modal="true" aria-label="Jeezy OS access" style="position:fixed;inset:0;z-index:2147483647;background:#080c13;display:flex;align-items:center;justify-content:center;padding:20px"><form id="jeezyUnlock" style="width:min(340px,100%);background:#151a22;border:1px solid #8e713c;border-radius:18px;padding:22px;display:grid;gap:12px"><strong style="color:#e6bb68;font-size:22px">JEEZY OS · Access</strong><label for="jeezyPin">Enter access code</label><input id="jeezyPin" type="password" inputmode="numeric" autocomplete="off" required style="width:100%;min-height:48px"><button class="primary" type="submit">Unlock</button><span id="jeezyPinError" role="alert"></span></form></div>
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();</script><div id="jeezyLock" role="dialog" aria-modal="true" aria-label="Jeezy OS access" style="position:fixed;inset:0;z-index:2147483646;background:#080c13;display:flex;align-items:center;justify-content:center;padding:20px"><form id="jeezyUnlock" style="width:min(340px,100%);background:#151a22;border:1px solid #8e713c;border-radius:18px;padding:22px;display:grid;gap:12px"><strong style="color:#e6bb68;font-size:22px">JEEZY OS · Access</strong><label for="jeezyPin">Enter access code</label><input id="jeezyPin" type="password" inputmode="numeric" autocomplete="off" required style="width:100%;min-height:48px"><button class="primary" type="submit">Unlock</button><span id="jeezyPinError" role="alert"></span></form></div>
 <script>(function(){var f=document.getElementById('jeezyUnlock');f.addEventListener('submit',function(e){e.preventDefault();if(document.getElementById('jeezyPin').value==='9260438'){document.getElementById('jeezyLock').remove()}else{document.getElementById('jeezyPinError').textContent='Incorrect code. Try again.';document.getElementById('jeezyPin').value=''}})})();</script><style id="bottom-controls-fit">
 @media(max-width:700px){
  main{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))!important}
