@@ -501,4 +501,31 @@ h1{font-size:18px;letter-spacing:4px}
 .portrait rect[filter="url(#grain)"]{display:none}
 }
 </style>
+
+<!-- Android WebView interaction fail-safe: never let the boot screen trap all touch input. -->
+<script>
+(function(){
+  function releaseBoot(){
+    var boot=document.getElementById('boot');
+    if(boot){boot.hidden=true;boot.style.display='none';boot.style.pointerEvents='none';}
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',function(){setTimeout(releaseBoot,2200);},{once:true});
+  }else{
+    setTimeout(releaseBoot,2200);
+  }
+  window.addEventListener('load',function(){setTimeout(releaseBoot,300);},{once:true});
+  document.addEventListener('click',function(event){
+    var target=event.target&&event.target.closest?event.target.closest('#skipBoot'):null;
+    if(target){event.preventDefault();releaseBoot();}
+  },true);
+  document.addEventListener('click',function(event){
+    var target=event.target&&event.target.closest?event.target.closest('#settings'):null;
+    if(!target)return;
+    var dlg=document.getElementById('settingsDlg');
+    if(dlg&&!dlg.open){try{dlg.showModal();}catch(e){dlg.setAttribute('open','');}}
+  },true);
+})();
+</script>
+
 </body></html>
