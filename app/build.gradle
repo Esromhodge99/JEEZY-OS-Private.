@@ -20,14 +20,7 @@ android {
     }
     kotlinOptions { jvmTarget = '17' }
 }
-tasks.register('copyJeezyAssets', Copy) {
-    from(rootProject.file('Jeezy_OS_Eazy_Ultimate_30_Systems (1).html'))
-    into(layout.projectDirectory.dir('src/main/assets'))
-    rename { 'index.html' }
-}
-tasks.named('preBuild').configure { dependsOn('copyJeezyAssets') }
 dependencies {
-    implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'com.caverock:androidsvg-aar:1.4'
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation platform('androidx.compose:compose-bom:2024.10.01')
