@@ -4,6 +4,13 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.speech.RecognizerIntent
+import android.app.Activity
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +41,14 @@ class NativeActivity : ComponentActivity() {
             var model by remember { mutableStateOf(prefs.getString("model", "") ?: "") }
             var key by remember { mutableStateOf("") }
             var prompt by remember { mutableStateOf("") }
+            var photo by remember { mutableStateOf<Bitmap?>(null) }
+            val mic = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                if (result.resultCode == Activity.RESULT_OK) {
+                    val words = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                    if (!words.isNullOrEmpty()) prompt = words[0]
+                }
+            }
+            val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap -> photo = bitmap }
             var settings by remember { mutableStateOf(false) }
             var systems by remember { mutableStateOf(false) }
             var turns by remember { mutableStateOf(emptyList<Turn>()) }
@@ -60,8 +75,19 @@ class NativeActivity : ComponentActivity() {
                                 turns.forEach { Text(it.role + ": " + it.content) }
                                 Text(state.phase.name + if (state.message.isNotEmpty()) ": " + state.message else "")
                             }
-                            OutlinedTextField(prompt, { prompt = it }, label = { Text("Message Jeezy") }, modifier = Modifier.fillMaxWidth())
+                            photo?.let { image ->
+                                Image(image.asImageBitmap(), "Camera snapshot", Modifier.height(90.dp))
+                                TextButton(onClick = { photo = null }) { Text("Clear snapshot") }
+                            }
+                            OutlinedTextField(prompt, { prompt = it }, label = { Text("Talk to Jeezy") }, modifier = Modifier.fillMaxWidth())
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    try { mic.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)) }
+                                    catch (e: Exception) { state = ChatState(Phase.ERROR, "Speech recognition unavailable") }
+                                }) { Text("Mic") }
+                                TextButton(onClick = {
+                                    try { camera.launch(null) } catch (e: Exception) { state = ChatState(Phase.ERROR, "Camera unavailable") }
+                                }) { Text("Camera") }
                                 Button(enabled = state.phase != Phase.RUNNING && prompt.isNotBlank(), onClick = {
                                     if (!ChatRules.validConfig(endpoint, model)) {
                                         settings = true
