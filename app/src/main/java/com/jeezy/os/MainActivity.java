@@ -37,6 +37,12 @@ import androidx.webkit.WebViewAssetLoader;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
 
@@ -67,8 +73,18 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                android.net.Uri uri = request.getUrl();
+                boolean trusted = "https".equals(uri.getScheme()) && APP_HOST.equals(uri.getHost());
+                return request.isForMainFrame() && !trusted;
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(
                     WebView view,
@@ -81,6 +97,7 @@ public class MainActivity extends Activity {
         });
 
         webView.addJavascriptInterface(new SecureStore(), "JeezySecureStore");
+        webView.addJavascriptInterface(new NativeApi(), "JeezyNativeApi");
         webView.addJavascriptInterface(new NativeSpeech(), "JeezyNativeSpeech");
 
         webView.setWebChromeClient(new WebChromeClient() {
@@ -268,6 +285,121 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> {
             if (webView != null) webView.evaluateJavascript("window.jeezyNativeSpeechError && window.jeezyNativeSpeechError(" + safe + ")", null);
         });
+    }
+
+
+    // Native HTTPS requests avoid WebView CORS restrictions. Secrets are read
+    // directly from encrypted Android storage and are never returned to JavaScript.
+    public class NativeApi {
+        @JavascriptInterface
+        public String requestAi(String provider, String base, String model, String bodyJson) {
+            HttpURLConnection connection = null;
+            try {
+                if (provider == null || !provider.matches("gemini|openai|ollama|lm|custom"))
+                    throw new IllegalArgumentException("Unsupported AI provider.");
+                if (base == null || model == null || bodyJson == null || bodyJson.length() > 1500000)
+                    throw new IllegalArgumentException("Invalid or oversized AI request.");
+                String root = base.trim().replaceAll("/+$", "");
+                String endpoint = "gemini".equals(provider)
+                    ? root + "/models/" + URLEncoder.encode(model, "UTF-8").replace("+", "%20") + ":generateContent"
+                    : (root.endsWith("/chat/completions") ? root : root + "/chat/completions");
+                URL url = new URL(endpoint);
+                if (!"https".equalsIgnoreCase(url.getProtocol()) || url.getUserInfo() != null)
+                    throw new IllegalArgumentException("AI endpoint must use HTTPS.");
+                String secret = new SecureStore().getSecret("ai:" + provider);
+                if (("gemini".equals(provider) || "openai".equals(provider)) && secret.isEmpty())
+                    throw new IllegalStateException("Enter your " + ("gemini".equals(provider) ? "Gemini" : "OpenAI") + " API key in Settings.");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(20000);
+                connection.setReadTimeout(90000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                connection.setRequestProperty("Accept", "application/json");
+                if ("gemini".equals(provider)) connection.setRequestProperty("x-goog-api-key", secret);
+                else if (!secret.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + secret);
+                byte[] payload = bodyJson.getBytes(StandardCharsets.UTF_8);
+                connection.setFixedLengthStreamingMode(payload.length);
+                try (java.io.OutputStream os = connection.getOutputStream()) { os.write(payload); }
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+                JSONObject result = new JSONObject();
+                result.put("ok", status >= 200 && status < 300);
+                result.put("status", status);
+                result.put("body", readLimited(stream, 2 * 1024 * 1024));
+                return result.toString();
+            } catch (Exception e) {
+                try {
+                    JSONObject result = new JSONObject();
+                    result.put("ok", false);
+                    result.put("status", 0);
+                    result.put("error", e.getMessage() == null ? "Native AI request failed." : e.getMessage());
+                    return result.toString();
+                } catch (Exception ignored) { return "{\"ok\":false,\"status\":0,\"error\":\"Native AI request failed.\"}"; }
+            } finally { if (connection != null) connection.disconnect(); }
+        }
+
+        @JavascriptInterface
+        public String requestElevenLabs(String voiceId, String text) {
+            HttpURLConnection connection = null;
+            try {
+                if (voiceId == null || !voiceId.matches("[A-Za-z0-9_-]{3,100}") || text == null || text.length() > 5000)
+                    throw new IllegalArgumentException("Invalid voice request.");
+                String secret = new SecureStore().getSecret("elevenlabs");
+                if (secret.isEmpty()) throw new IllegalStateException("Set your ElevenLabs API key in Settings.");
+                URL url = new URL("https://api.elevenlabs.io/v1/text-to-speech/" + voiceId);
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(20000);
+                connection.setReadTimeout(90000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("xi-api-key", secret);
+                connection.setRequestProperty("Content-Type", "application/json");
+                connection.setRequestProperty("Accept", "audio/mpeg");
+                JSONObject payload = new JSONObject();
+                payload.put("text", text);
+                payload.put("model_id", "eleven_multilingual_v2");
+                byte[] bytes = payload.toString().getBytes(StandardCharsets.UTF_8);
+                connection.setFixedLengthStreamingMode(bytes.length);
+                try (java.io.OutputStream os = connection.getOutputStream()) { os.write(bytes); }
+                int status = connection.getResponseCode();
+                if (status < 200 || status >= 300) {
+                    String error = readLimited(connection.getErrorStream(), 16000);
+                    throw new IllegalStateException("ElevenLabs " + status + (error.isEmpty() ? "" : ": " + error));
+                }
+                byte[] audio = readBytesLimited(connection.getInputStream(), 8 * 1024 * 1024);
+                JSONObject result = new JSONObject();
+                result.put("ok", true);
+                result.put("audio", Base64.encodeToString(audio, Base64.NO_WRAP));
+                return result.toString();
+            } catch (Exception e) {
+                try {
+                    JSONObject result = new JSONObject();
+                    result.put("ok", false);
+                    result.put("error", e.getMessage() == null ? "Voice request failed." : e.getMessage());
+                    return result.toString();
+                } catch (Exception ignored) { return "{\"ok\":false,\"error\":\"Voice request failed.\"}"; }
+            } finally { if (connection != null) connection.disconnect(); }
+        }
+    }
+
+    private String readLimited(InputStream stream, int maxBytes) throws Exception {
+        if (stream == null) return "";
+        return new String(readBytesLimited(stream, maxBytes), StandardCharsets.UTF_8);
+    }
+
+    private byte[] readBytesLimited(InputStream stream, int maxBytes) throws Exception {
+        if (stream == null) return new byte[0];
+        try (InputStream input = stream; ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int count, total = 0;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > maxBytes) throw new IllegalStateException("Server response exceeded the size limit.");
+                output.write(buffer, 0, count);
+            }
+            return output.toByteArray();
+        }
     }
 
     // API credentials are encrypted at rest with a non-exportable Android Keystore key.
