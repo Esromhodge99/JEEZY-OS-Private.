@@ -23,6 +23,7 @@ import android.os.Bundle;
 import android.widget.Toast;
 import android.content.SharedPreferences;
 import android.util.Base64;
+import org.json.JSONObject;
 
 import java.nio.ByteBuffer;
 import java.security.KeyStore;
