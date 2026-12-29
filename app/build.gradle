@@ -14,3 +14,13 @@ android {
         versionName '1.0'
     }
 }
+
+tasks.register('copyJeezyAssets', Copy) {
+    from(rootProject.file('Jeezy_OS_Eazy_Ultimate_30_Systems (1).html'))
+    into(layout.projectDirectory.dir('src/main/assets'))
+    rename { 'index.html' }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn('copyJeezyAssets')
+}
