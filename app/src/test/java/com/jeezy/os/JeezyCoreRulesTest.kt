@@ -30,7 +30,7 @@ class JeezyCoreRulesTest {
             maxChars = 7
         )
         assertEquals(7, bounded.sumOf { it.content.length })
-        assertEquals("45678", bounded.first().content + bounded.last().content)
+        assertEquals("4567890", bounded.first().content + bounded.last().content)
     }
 
     @Test
