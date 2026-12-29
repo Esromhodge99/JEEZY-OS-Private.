@@ -49,6 +49,8 @@ class NativeActivity : ComponentActivity() {
                 }
             }
             val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap -> photo = bitmap }
+            var boot by remember { mutableStateOf(true) }
+            LaunchedEffect(Unit) { delay(1800); boot = false }
             var settings by remember { mutableStateOf(false) }
             var systems by remember { mutableStateOf(false) }
             var turns by remember { mutableStateOf(emptyList<Turn>()) }
@@ -57,13 +59,18 @@ class NativeActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize().imePadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        if (!settings && !systems) NightBlockScene()
+                        if (boot) {
+                            GoldenBoot { boot = false }
+                        } else if (!settings && !systems) NightBlockScene()
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false }) { Text("Settings") }
                             TextButton(onClick = { systems = !systems; settings = false }) { Text("30 systems") }
                             
                         }
-                        if (systems) {
+                        if (boot) {
+                            Text("INITIALIZING · @eazyjesuz", color = Color(0xFFE5B85C))
+                            Button(onClick = { boot = false }) { Text("Enter system") }
+                        } else if (systems) {
                             WorkspaceScreen { task -> prompt = task; systems = false }
                         } else if (settings) {
                             OutlinedTextField(endpoint, { endpoint = it }, label = { Text("Chat completions URL") }, modifier = Modifier.fillMaxWidth())
@@ -129,5 +136,19 @@ fun NightBlockScene() {
     }
     Canvas(Modifier.fillMaxWidth().height(210.dp)) {
         drawIntoCanvas { canvas -> artwork.renderToCanvas(canvas.nativeCanvas, android.graphics.RectF(0f, 0f, size.width, size.height)) }
+    }
+}
+
+@Composable
+fun GoldenBoot(onSkip: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val mark = remember(context) {
+        context.assets.open("golden_boot.svg").use { com.caverock.androidsvg.SVG.getFromInputStream(it) }
+            .apply { setDocumentWidth(160f); setDocumentHeight(160f) }
+    }
+    Canvas(Modifier.fillMaxWidth().height(200.dp)) {
+        val side = size.minDimension
+        val left = (size.width - side) / 2
+        drawIntoCanvas { canvas -> mark.renderToCanvas(canvas.nativeCanvas, android.graphics.RectF(left, 0f, left + side, side)) }
     }
 }
