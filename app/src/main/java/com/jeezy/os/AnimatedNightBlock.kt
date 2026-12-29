@@ -17,7 +17,7 @@ import kotlin.math.*
 
 /** Cached raster layers keep SVG parsing and rendering off the animation loop. */
 @Composable
-fun AnimatedNightBlock() {
+fun AnimatedNightBlock(talking: Boolean = false) {
     val context = LocalContext.current
     val layers = remember(context) {
         listOf("night_background.svg", "night_body.svg", "night_head.svg",
@@ -70,7 +70,7 @@ fun AnimatedNightBlock() {
             n.save()
             n.translate(0f, (sin(t * 1.8) * 1.4).toFloat())
             n.rotate((sin(t * 0.8) * 1.4).toFloat(), 265f, 325f)
-            val frame = if (elapsed % 4200L in 0L..140L) 3 else 2
+            val frame = if (elapsed % 4200L in 0L..140L) 3 else if (talking && elapsed % 340L < 170L) 4 else 2
             n.drawBitmap(layers[frame], null, rect, p)
             n.restore()
             n.restore()
