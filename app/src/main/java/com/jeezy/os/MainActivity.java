@@ -13,6 +13,13 @@ import android.webkit.PermissionRequest;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.JavascriptInterface;
+import android.speech.SpeechRecognizer;
+import android.speech.RecognizerIntent;
+import android.speech.RecognitionListener;
+import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Bundle;
 import android.widget.Toast;
 import android.content.SharedPreferences;
 import android.util.Base64;
@@ -35,6 +42,8 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private PermissionRequest pendingRequest;
+    private SpeechRecognizer speechRecognizer;
+    private static final int SPEECH_PERMISSION_CODE = 1002;
 
     private static final int MEDIA_PERMISSION_CODE = 1001;
     private static final String APP_HOST =
@@ -72,6 +81,7 @@ public class MainActivity extends Activity {
         });
 
         webView.addJavascriptInterface(new SecureStore(), "JeezySecureStore");
+        webView.addJavascriptInterface(new NativeSpeech(), "JeezyNativeSpeech");
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -153,6 +163,12 @@ public class MainActivity extends Activity {
                 requestCode, permissions, grantResults
         );
 
+        if (requestCode == SPEECH_PERMISSION_CODE) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) beginNativeSpeech();
+            else sendSpeechError("Android microphone permission was denied. Enable Microphone for JEEZY OS in Android App permissions.");
+            return;
+        }
+
         if (requestCode == MEDIA_PERMISSION_CODE
                 && pendingRequest != null) {
 
@@ -182,6 +198,77 @@ public class MainActivity extends Activity {
         }
     }
 
+
+
+    // Native Android speech recognition avoids WebView SpeechRecognition/CORS permission issues.
+    public class NativeSpeech {
+        @JavascriptInterface
+        public boolean startListening() {
+            runOnUiThread(() -> beginNativeSpeech());
+            return true;
+        }
+        @JavascriptInterface
+        public void stopListening() {
+            runOnUiThread(() -> {
+                if (speechRecognizer != null) {
+                    try { speechRecognizer.cancel(); } catch (Exception ignored) {}
+                }
+            });
+        }
+    }
+
+    private void beginNativeSpeech() {
+        if (isFinishing()) return;
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, SPEECH_PERMISSION_CODE);
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            sendSpeechError("No Android speech recognition service is installed or enabled.");
+            return;
+        }
+        try {
+            if (speechRecognizer != null) speechRecognizer.destroy();
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) {}
+                @Override public void onBeginningOfSpeech() {}
+                @Override public void onRmsChanged(float rmsdB) {}
+                @Override public void onBufferReceived(byte[] buffer) {}
+                @Override public void onEndOfSpeech() {}
+                @Override public void onError(int error) {
+                    String message = error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS
+                            ? "Microphone permission denied."
+                            : "Speech recognition error " + error + ". Check your Android speech service and internet.";
+                    sendSpeechError(message);
+                }
+                @Override public void onResults(Bundle results) {
+                    ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    String transcript = (matches == null || matches.isEmpty()) ? "" : matches.get(0);
+                    String safe = org.json.JSONObject.quote(transcript);
+                    runOnUiThread(() -> {
+                        if (webView != null) webView.evaluateJavascript("window.jeezyNativeSpeechResult && window.jeezyNativeSpeechResult(" + safe + ")", null);
+                    });
+                }
+                @Override public void onPartialResults(Bundle partialResults) {}
+                @Override public void onEvent(int eventType, Bundle params) {}
+            });
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            speechRecognizer.startListening(intent);
+        } catch (Exception e) {
+            sendSpeechError("Could not start Android speech recognition: " + e.getMessage());
+        }
+    }
+
+    private void sendSpeechError(String message) {
+        String safe = org.json.JSONObject.quote(message == null ? "Unknown speech error" : message);
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript("window.jeezyNativeSpeechError && window.jeezyNativeSpeechError(" + safe + ")", null);
+        });
+    }
 
     // API credentials are encrypted at rest with a non-exportable Android Keystore key.
     private static final String KEY_ALIAS = "jeezy_os_api_secrets_v1";
@@ -266,6 +353,7 @@ public class MainActivity extends Activity {
             pendingRequest = null;
         }
 
+        if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; }
         if (webView != null) {
             webView.destroy();
         }
