@@ -163,7 +163,23 @@ public class MainActivity extends Activity {
             }
         });
 
-        setContentView(webView);
+        // Keep the WebView above Android navigation and keyboard insets.
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+            root.addView(webView, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets bars = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout()
+                    | android.view.WindowInsets.Type.ime());
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return insets;
+            });
+            setContentView(root);
+            root.requestApplyInsets();
+        } else {
+            setContentView(webView);
+        }
 
         webView.loadUrl(
                 "https://appassets.androidplatform.net/assets/index.html"
