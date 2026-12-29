@@ -385,6 +385,59 @@ public class MainActivity extends Activity {
     // directly from encrypted Android storage and are never returned to JavaScript.
     public class NativeApi {
         @JavascriptInterface
+        public void requestExtraVoiceAsync(String requestId, String provider, String text) {
+            new Thread(() -> {
+                HttpURLConnection c = null;
+                JSONObject out = new JSONObject();
+                try {
+                    if (provider == null || !provider.matches("openai|google|azure") || text == null || text.length() > 5000)
+                        throw new IllegalArgumentException("Invalid voice request.");
+                    String secret = new SecureStore().getSecret("tts:" + provider);
+                    if (secret.isEmpty()) throw new IllegalStateException("Add the voice provider key in Settings.");
+                    String endpoint = provider.equals("openai") ? "https://api.openai.com/v1/audio/speech" :
+                        provider.equals("google") ? "https://texttospeech.googleapis.com/v1/text:synthesize" :
+                        "https://eastus.tts.speech.microsoft.com/cognitiveservices/v1";
+                    c = (HttpURLConnection) new URL(endpoint).openConnection();
+                    c.setRequestMethod("POST"); c.setConnectTimeout(20000); c.setReadTimeout(90000); c.setDoOutput(true);
+                    byte[] bytes;
+                    if (provider.equals("azure")) {
+                        c.setRequestProperty("Ocp-Apim-Subscription-Key", secret);
+                        c.setRequestProperty("Content-Type", "application/ssml+xml");
+                        c.setRequestProperty("X-Microsoft-OutputFormat", "audio-24khz-48kbitrate-mono-mp3");
+                        String escaped = text.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;");
+                        bytes = ("<speak version='1.0' xml:lang='en-US'><voice name='en-US-GuyNeural'>" + escaped + "</voice></speak>").getBytes(StandardCharsets.UTF_8);
+                    } else {
+                        JSONObject body = new JSONObject();
+                        c.setRequestProperty("Content-Type", "application/json");
+                        if (provider.equals("openai")) {
+                            c.setRequestProperty("Authorization", "Bearer " + secret);
+                            body.put("model", "tts-1"); body.put("voice", "onyx"); body.put("input", text);
+                        } else {
+                            c.setRequestProperty("X-Goog-Api-Key", secret);
+                            body.put("input", new JSONObject().put("text", text));
+                            body.put("voice", new JSONObject().put("languageCode", "en-US").put("name", "en-US-Standard-D"));
+                            body.put("audioConfig", new JSONObject().put("audioEncoding", "MP3"));
+                        }
+                        bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+                    }
+                    c.setFixedLengthStreamingMode(bytes.length);
+                    try (java.io.OutputStream os = c.getOutputStream()) { os.write(bytes); }
+                    int status = c.getResponseCode();
+                    if (status < 200 || status >= 300) throw new IllegalStateException("Voice provider returned HTTP " + status);
+                    byte[] audio = readBytesLimited(c.getInputStream(), 8 * 1024 * 1024);
+                    if (provider.equals("google")) {
+                        JSONObject response = new JSONObject(new String(audio, StandardCharsets.UTF_8));
+                        out.put("audio", response.getString("audioContent"));
+                    } else out.put("audio", Base64.encodeToString(audio, Base64.NO_WRAP));
+                    out.put("ok", true);
+                } catch (Exception e) {
+                    try { out.put("ok", false); out.put("error", e.getMessage() == null ? "Voice request failed." : e.getMessage()); } catch (Exception ignored) {}
+                } finally { if (c != null) c.disconnect(); }
+                deliverNativeResult(requestId, out.toString());
+            }, "Jeezy-Extra-Voice").start();
+        }
+
+        @JavascriptInterface
         public void requestAiAsync(String requestId, String provider, String base, String model, String bodyJson) {
             new Thread(() -> {
                 String result = requestAi(provider, base, model, bodyJson);
@@ -578,7 +631,7 @@ public class MainActivity extends Activity {
 
     private boolean validSecretName(String name) {
         return name != null && (name.equals("elevenlabs")
-                || name.matches("ai:(openai|gemini|ollama|lm|custom)"));
+                || name.matches("ai:(openai|gemini|ollama|lm|custom)") || name.matches("tts:(openai|google|azure)"));
     }
 
     private SecretKey getOrCreateSecretKey() throws Exception {
