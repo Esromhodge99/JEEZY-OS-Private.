@@ -53,6 +53,8 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
 
     private WebView webView;
+    private android.webkit.ValueCallback<android.net.Uri[]> fileChooserCallback;
+    private static final int FILE_CHOOSER_CODE = 1003;
     private PermissionRequest pendingRequest;
     private SpeechRecognizer speechRecognizer;
     private TextToSpeech textToSpeech;
@@ -131,6 +133,22 @@ public class MainActivity extends Activity {
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
+            public boolean onShowFileChooser(WebView view, android.webkit.ValueCallback<android.net.Uri[]> callback, WebChromeClient.FileChooserParams params) {
+                if (fileChooserCallback != null) fileChooserCallback.onReceiveValue(null);
+                fileChooserCallback = callback;
+                try {
+                    Intent intent = params.createIntent();
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    startActivityForResult(intent, FILE_CHOOSER_CODE);
+                } catch (Exception e) {
+                    fileChooserCallback = null;
+                    callback.onReceiveValue(null);
+                    Toast.makeText(MainActivity.this, "No file picker available.", Toast.LENGTH_LONG).show();
+                }
+                return true;
+            }
+
+            @Override
             public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> handleMediaPermission(request));
             }
@@ -150,6 +168,16 @@ public class MainActivity extends Activity {
         webView.loadUrl(
                 "https://appassets.androidplatform.net/assets/index.html"
         );
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CHOOSER_CODE && fileChooserCallback != null) {
+            android.webkit.ValueCallback<android.net.Uri[]> callback = fileChooserCallback;
+            fileChooserCallback = null;
+            callback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+        }
     }
 
     private void handleMediaPermission(PermissionRequest request) {
@@ -660,6 +688,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (fileChooserCallback != null) { fileChooserCallback.onReceiveValue(null); fileChooserCallback = null; }
         if (pendingRequest != null) {
             pendingRequest.deny();
             pendingRequest = null;
