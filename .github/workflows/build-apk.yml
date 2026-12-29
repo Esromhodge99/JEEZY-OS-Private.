@@ -40,7 +40,7 @@ jobs:
           python3 - <<'PY'
           import re, pathlib, subprocess, xml.etree.ElementTree as ET
           source = pathlib.Path("Jeezy_OS_Eazy_Ultimate_30_Systems (1).html").read_text()
-          scripts = re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script\\s*>', source, re.I | re.S)
+          scripts = re.findall(r'<script(?:\s[^>]*)?>(.*?)</script\s*>', source, re.I | re.S)
           if not scripts:
               raise SystemExit("No inline JavaScript found")
           for i, script in enumerate(scripts):
@@ -65,7 +65,7 @@ jobs:
               packaged = z.read("assets/index.html")
               if packaged != source:
                   raise SystemExit("Packaged HTML does not match the reviewed source")
-              scripts = re.findall(rb'<script(?:\\s[^>]*)?>(.*?)</script\\s*>', packaged, re.I | re.S)
+              scripts = re.findall(rb'<script(?:\s[^>]*)?>(.*?)</script\s*>', packaged, re.I | re.S)
               for i, script in enumerate(scripts):
                   if script.strip():
                       path = pathlib.Path(f"/tmp/jeezy-apk-{i}.js")
