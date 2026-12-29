@@ -1,5 +1,4 @@
 
-
 package com.jeezy.os;
 
 import android.app.Activity;
@@ -11,6 +10,9 @@ import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.PermissionRequest;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -23,6 +25,8 @@ public class MainActivity extends Activity {
     private PermissionRequest pendingRequest;
 
     private static final int MEDIA_PERMISSION_CODE = 1001;
+    private static final String APP_ORIGIN =
+        "https://appassets.androidplatform.net";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,9 +49,9 @@ public class MainActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
-            public android.webkit.WebResourceResponse shouldInterceptRequest(
+            public WebResourceResponse shouldInterceptRequest(
                 WebView view,
-                android.webkit.WebResourceRequest request
+                WebResourceRequest request
             ) {
                 return assetLoader.shouldInterceptRequest(
                     request.getUrl()
@@ -60,32 +64,47 @@ public class MainActivity extends Activity {
             public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> handleMediaPermission(request));
             }
+
+            @Override
+            public void onPermissionRequestCanceled(
+                PermissionRequest request
+            ) {
+                if (pendingRequest == request) {
+                    pendingRequest = null;
+                }
+            }
         });
 
         setContentView(webView);
 
         webView.loadUrl(
-            "https://appassets.androidplatform.net/assets/index.html"
+            APP_ORIGIN + "/assets/index.html"
         );
     }
 
     private void handleMediaPermission(PermissionRequest request) {
 
+        if (!APP_ORIGIN.equals(request.getOrigin().toString())) {
+            request.deny();
+            return;
+        }
+
+        if (pendingRequest != null) {
+            request.deny();
+            return;
+        }
+
         List<String> needed = new ArrayList<>();
 
         for (String resource : request.getResources()) {
 
-            if (resource.equals(
-                PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
-
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                     != PackageManager.PERMISSION_GRANTED) {
                     needed.add(Manifest.permission.RECORD_AUDIO);
                 }
 
-            } else if (resource.equals(
-                PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
-
+            } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
                 if (checkSelfPermission(Manifest.permission.CAMERA)
                     != PackageManager.PERMISSION_GRANTED) {
                     needed.add(Manifest.permission.CAMERA);
@@ -137,6 +156,11 @@ public class MainActivity extends Activity {
                 );
             } else {
                 pendingRequest.deny();
+                Toast.makeText(
+                    this,
+                    "Microphone or camera permission denied",
+                    Toast.LENGTH_LONG
+                ).show();
             }
 
             pendingRequest = null;
