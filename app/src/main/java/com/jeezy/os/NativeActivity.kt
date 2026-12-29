@@ -50,7 +50,7 @@ class NativeActivity : ComponentActivity() {
             }
             val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap -> photo = bitmap }
             var boot by remember { mutableStateOf(true) }
-            LaunchedEffect(Unit) { delay(1800); boot = false }
+            LaunchedEffect(Unit) { delay(3500); boot = false }
             var settings by remember { mutableStateOf(false) }
             var systems by remember { mutableStateOf(false) }
             var turns by remember { mutableStateOf(emptyList<Turn>()) }
@@ -139,9 +139,34 @@ fun GoldenBoot(onSkip: () -> Unit) {
         context.assets.open("golden_boot.svg").use { com.caverock.androidsvg.SVG.getFromInputStream(it) }
             .apply { setDocumentWidth(160f); setDocumentHeight(160f) }
     }
-    Canvas(Modifier.fillMaxWidth().height(200.dp)) {
-        val side = size.minDimension
-        val left = (size.width - side) / 2
-        drawIntoCanvas { canvas -> mark.renderToCanvas(canvas.nativeCanvas, android.graphics.RectF(left, 0f, left + side, side)) }
+    var elapsed by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) {
+        val start = withFrameMillis { it }
+        while (elapsed < 3500L) withFrameMillis { elapsed = it - start }
     }
+    val progress = (elapsed / 3500f).coerceIn(0f, 1f)
+    Canvas(Modifier.fillMaxWidth().height(200.dp)) {
+        drawIntoCanvas { canvas ->
+            val n = canvas.nativeCanvas
+            val side = size.minDimension
+            val left = (size.width - side) / 2
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            n.save()
+            n.translate(left + side / 2, side / 2)
+            p.color = 0xffe5b85c.toInt()
+            p.style = android.graphics.Paint.Style.STROKE
+            p.strokeWidth = 2f
+            n.save()
+            n.rotate((elapsed % 6000L) * 0.06f)
+            n.drawArc(-side*.46f, -side*.46f, side*.46f, side*.46f, 0f, 95f, false, p)
+            n.drawArc(-side*.46f, -side*.46f, side*.46f, side*.46f, 180f, 95f, false, p)
+            n.restore()
+            val pulse = 0.82f + 0.025f * kotlin.math.sin(elapsed / 220.0).toFloat()
+            n.scale(pulse, pulse)
+            mark.renderToCanvas(n, android.graphics.RectF(-side/2, -side/2, side/2, side/2))
+            n.restore()
+        }
+    }
+    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+    Text("Loading Night Block · ${(progress * 100).toInt()}%", color = Color(0xFFE5B85C))
 }
