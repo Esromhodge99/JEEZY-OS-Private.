@@ -49,6 +49,16 @@ fun AnimatedNightBlock(talking: Boolean = false) {
             n.scale(scale, scale)
             n.clipRect(rect)
             n.drawBitmap(layers[0], null, rect, p)
+            p.color = 0xffb8c9df.toInt()
+            p.alpha = 85
+            p.strokeWidth = 0.7f
+            for (i in 0 until 42) {
+                val x = ((i * 79 + t * 23) % 560).toFloat() - 15f
+                val y = ((i * 47 + t * 105) % 440).toFloat()
+                n.drawLine(x, y, x - 3f, y + 9f, p)
+            }
+            p.alpha = 255
+            p.color = -1
             // Passing traffic stays on the roadway, behind the character.
             for (i in 0..1) {
                 val x = (((t * (32 + i * 11) + i * 290) % 690) - 100).toFloat()
