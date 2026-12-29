@@ -1,0 +1,9 @@
+JEEZY OS Android build checklist
+
+Open this folder in Android Studio on a computer.
+Install Android SDK Platform 35 when prompted.
+Wait for Gradle sync.
+Build > Build Bundle(s) / APK(s) > Build APK(s).
+Install app/build/outputs/apk/debug/app-debug.apk on your Android phone.
+
+This chat runtime has Java and Node.js but no Android SDK or Gradle installation; therefore it cannot compile or sign the APK here. This ZIP contains the Android project source and the preserved 30-system HTML app.
