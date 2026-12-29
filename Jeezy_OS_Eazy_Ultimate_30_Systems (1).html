@@ -87,7 +87,7 @@
 <radialGradient id="hair"><stop stop-color="#343035"/><stop offset=".65" stop-color="#18171c"/><stop offset="1" stop-color="#08090c"/></radialGradient>
 <pattern id="curls" width="17" height="15" patternUnits="userSpaceOnUse"><path d="M2 9 Q0 2 7 2 Q15 3 12 10 Q8 14 5 9" fill="none" stroke="#51464a" stroke-width="1.5" opacity=".65"/></pattern>
 <g id="handOpen"><path d="M-12 20 L-17 5 -22 -9 Q-22 -15 -17 -13 L-9 -3 -11 -25 Q-10 -31 -5 -27 L0 -9 1 -32 Q4 -37 8 -32 L9 -10 13 -27 Q17 -31 20 -26 L18 -7 23 -17 Q28 -20 29 -14 L25 5 Q22 17 12 23Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-7 4 Q4 -1 14 5 M-4 11 Q6 7 15 11" fill="none" stroke="#4b3029" stroke-width="2"/></g>
-<g id="handMad"><path d="M-12 22 L-19 7 Q-23 -3 -16 -9 L-8 -8 L-6 -25 Q-5 -34 1 -34 Q7 -34 7 -25 L7 -7 L12 -13 Q18 -17 21 -10 Q27 -14 30 -6 L30 7 Q28 19 15 24Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-15 -3 Q-8 -7 -3 0 L5 6 M10 -6 L14 1 M21 -5 L24 1" fill="none" stroke="#422b25" stroke-width="2"/></g>
+<g id="handMad"><path d="M-13 22 Q-21 15 -21 4 L-20 -5 Q-18 -12 -12 -11 Q-8 -11 -6 -6 L-6 -31 Q-6 -39 0 -39 Q6 -39 6 -31 L7 -10 Q12 -17 17 -12 Q22 -14 25 -8 Q30 -7 29 0 L28 10 Q26 20 14 24 Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5" stroke-linejoin="round"/><path d="M-18 -4 Q-12 -9 -6 -3 L3 4 Q7 9 2 12 Q-3 13 -9 7 L-15 4 M8 -9 L9 1 Q13 6 17 2 L17 -8 M18 -8 L19 2 Q23 6 26 2 M-4 -30 Q0 -33 4 -30 L4 -25 Q0 -23 -4 -25Z" fill="none" stroke="#422b25" stroke-width="2" stroke-linecap="round"/></g>
 <g id="handFist"><path d="M-12 22 L-19 2 Q-21 -8 -14 -10 Q-9 -16 -4 -10 Q2 -17 7 -10 Q14 -15 18 -8 Q25 -8 25 1 L23 12 12 23Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-13 -3 L-4 5 5 5 M-4 -9 L-3 -2 M7 -9 L8 -2 M17 -7 L18 0" fill="none" stroke="#422b25" stroke-width="2"/></g>
 </defs>
 <defs>
@@ -321,7 +321,7 @@ let cars=[['#485d72',0,0.13,1],['#8b6c50',1,0.10,-1],['#555b63',0,0.115,1]].map(
 function person(c,skin,hat){return `<ellipse cx="0" cy="50" rx="15" ry="4" fill="#0b1018" opacity=".65"/><g class="legA"><path d="M-6 26l-3 20 5 2 7-19" fill="#293341" stroke="#111923" stroke-width="2"/><path d="M-9 45l6 1 3 4h-12z" fill="#a0a3a8"/></g><g class="legB"><path d="M0 27l5 20 6-1-3-21" fill="#374252" stroke="#111923" stroke-width="2"/><path d="M5 45h6l5 4H5z" fill="#777f8a"/></g><g class="torso"><path d="M-8 9Q0 5 8 9l5 19-5 3-3-12 2 13h-17l2-13-5 11-5-3z" fill="${c}" stroke="#18202b" stroke-width="2"/><path d="M-3 10l3 17 3-17m-9 15h5m4 0h5" fill="none" stroke="#b2b6b9" opacity=".5"/><path d="M-5 0q5-6 11 0l-1 8-5 3-5-4z" fill="${skin}" stroke="#392a29" stroke-width="1.5"/><path d="M-7 1q0-10 8-10 8 0 7 9l-8-3z" fill="${hat}"/><path d="M3 3h2" stroke="#201c20" stroke-width="1.5"/></g>`}
 let people=[['#465d73','#ad795c','#24232a'],['#775d50','#79503d','#1b1b22'],['#596554','#bd8b6a','#343139'],['#594e65','#9c694f','#25232b']].map((a,i)=>({el:group(walkers,person(...a)),phase:i*139,dir:i%2?-1:1,speed:.048+i*.003}));
 let last=performance.now(),elapsed=0; const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function frame(t){if(document.hidden||reduced){requestAnimationFrame(frame);return}if(t-last<33){requestAnimationFrame(frame);return}let dt=Math.min(50,t-last);last=t;elapsed+=dt;
+function frame(t){if(document.hidden||reduced){requestAnimationFrame(frame);return}if(t-last<66){requestAnimationFrame(frame);return}let dt=Math.min(50,t-last);last=t;elapsed+=dt;
 for(let a of cars){let x=((elapsed*a.speed+a.phase)%690)-150;if(a.dir<0)x=335-x;let y=a.dir>0?164:183;a.el.setAttribute('transform',`translate(${x} ${y}) scale(${a.dir*.85} .85)`)}
 for(let [i,a] of people.entries()){let x=((elapsed*a.speed+a.phase)%570)-105;if(a.dir<0)x=250-x;let y=246+(i%2)*18;let sc=.62+(i%2)*.10;a.el.setAttribute('transform',`translate(${x} ${y}) scale(${a.dir*sc} ${sc})`);let w=Math.sin(elapsed*.011+i);a.el.querySelector('.legA').setAttribute('transform',`rotate(${w*19} -3 27)`);a.el.querySelector('.legB').setAttribute('transform',`rotate(${-w*19} 3 27)`);a.el.querySelector('.torso').setAttribute('transform',`translate(0 ${Math.abs(w)*1.4})`)}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();
@@ -352,7 +352,7 @@ let exchange=g(crew,'<path d="M-53 174l8-1 4 3-8 2z" fill="#a6a29a" opacity=".7"
 let runner=g(chase,figure('#925d4e','#a97759','#27252b'));let officer=g(chase,figure('#263e60','#c18b68','#17263e','cop'));
 let puff=g(chase,'<text x="0" y="0" fill="#f4d6a2" stroke="#1a1b24" stroke-width=".6" font-size="8" font-weight="bold">HEY! STOP!</text>');
 let start=performance.now(), lastCycle=-1, lastFrame=0;chase.style.display='none';
-function tick(now){if(document.hidden){requestAnimationFrame(tick);return}if(now-lastFrame<33){requestAnimationFrame(tick);return}lastFrame=now;let elapsed=(now-start)/1000, cycle=Math.floor(elapsed/60), phase=elapsed%60;
+function tick(now){if(document.hidden){requestAnimationFrame(tick);return}if(now-lastFrame<66){requestAnimationFrame(tick);return}lastFrame=now;let elapsed=(now-start)/1000, cycle=Math.floor(elapsed/60), phase=elapsed%60;
 // First chase after 60 seconds, then once every minute. It lasts 12 seconds.
 let active=cycle>0&&phase<12;chase.style.display=active?'':'none';
 if(active){let x=-110+phase*48, w=phase*13;for(const [i,e] of [runner,officer].entries()){
@@ -532,4 +532,16 @@ h1{font-size:18px;letter-spacing:4px}
 })();
 </script>
 
+<style>
+/* Mobile fit: preserve the portrait and all controls, with a smaller visual area. */
+@media(max-width:700px){
+ .orb.face{width:min(48vw,205px)!important;max-width:205px!important}
+ .visual{padding:4px 6px!important;gap:3px!important}
+ .chat{height:auto!important;min-height:0!important;flex:1 1 auto;padding:6px!important;gap:5px!important}
+ main{min-height:calc(100dvh - 48px);height:auto}
+ .log{min-height:120px}
+ .msg{padding:8px 10px;line-height:1.35}
+ .composer textarea{min-height:40px}
+}
+</style>
 </body></html>
