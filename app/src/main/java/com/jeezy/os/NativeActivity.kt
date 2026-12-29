@@ -61,7 +61,7 @@ class NativeActivity : ComponentActivity() {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems) NightBlockScene()
+                        } else if (!settings && !systems) NightBlockScene(state.phase == Phase.RUNNING)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false }) { Text("Settings") }
                             TextButton(onClick = { systems = !systems; settings = false }) { Text("30 systems") }
@@ -128,8 +128,8 @@ class NativeActivity : ComponentActivity() {
 }
 
 @Composable
-fun NightBlockScene() {
-    AnimatedNightBlock()
+fun NightBlockScene(talking: Boolean = false) {
+    AnimatedNightBlock(talking)
 }
 
 @Composable
