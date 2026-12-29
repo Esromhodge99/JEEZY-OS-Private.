@@ -25,20 +25,20 @@ public class MainActivity extends Activity {
     private PermissionRequest pendingRequest;
 
     private static final int MEDIA_PERMISSION_CODE = 1001;
-    private static final String APP_ORIGIN =
-        "https://appassets.androidplatform.net";
+    private static final String APP_HOST =
+            "appassets.androidplatform.net";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         WebViewAssetLoader assetLoader =
-            new WebViewAssetLoader.Builder()
-                .addPathHandler(
-                    "/assets/",
-                    new WebViewAssetLoader.AssetsPathHandler(this)
-                )
-                .build();
+                new WebViewAssetLoader.Builder()
+                        .addPathHandler(
+                                "/assets/",
+                                new WebViewAssetLoader.AssetsPathHandler(this)
+                        )
+                        .build();
 
         webView = new WebView(this);
 
@@ -50,11 +50,11 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(
-                WebView view,
-                WebResourceRequest request
+                    WebView view,
+                    WebResourceRequest request
             ) {
                 return assetLoader.shouldInterceptRequest(
-                    request.getUrl()
+                        request.getUrl()
                 );
             }
         });
@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPermissionRequestCanceled(
-                PermissionRequest request
+                    PermissionRequest request
             ) {
                 if (pendingRequest == request) {
                     pendingRequest = null;
@@ -78,13 +78,14 @@ public class MainActivity extends Activity {
         setContentView(webView);
 
         webView.loadUrl(
-            APP_ORIGIN + "/assets/index.html"
+                "https://appassets.androidplatform.net/assets/index.html"
         );
     }
 
     private void handleMediaPermission(PermissionRequest request) {
 
-        if (!APP_ORIGIN.equals(request.getOrigin().toString())) {
+        if (!"https".equals(request.getOrigin().getScheme())
+                || !APP_HOST.equals(request.getOrigin().getHost())) {
             request.deny();
             return;
         }
@@ -100,13 +101,13 @@ public class MainActivity extends Activity {
 
             if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                    != PackageManager.PERMISSION_GRANTED) {
+                        != PackageManager.PERMISSION_GRANTED) {
                     needed.add(Manifest.permission.RECORD_AUDIO);
                 }
 
             } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
                 if (checkSelfPermission(Manifest.permission.CAMERA)
-                    != PackageManager.PERMISSION_GRANTED) {
+                        != PackageManager.PERMISSION_GRANTED) {
                     needed.add(Manifest.permission.CAMERA);
                 }
 
@@ -122,24 +123,24 @@ public class MainActivity extends Activity {
             pendingRequest = request;
 
             requestPermissions(
-                needed.toArray(new String[0]),
-                MEDIA_PERMISSION_CODE
+                    needed.toArray(new String[0]),
+                    MEDIA_PERMISSION_CODE
             );
         }
     }
 
     @Override
     public void onRequestPermissionsResult(
-        int requestCode,
-        String[] permissions,
-        int[] grantResults
+            int requestCode,
+            String[] permissions,
+            int[] grantResults
     ) {
         super.onRequestPermissionsResult(
-            requestCode, permissions, grantResults
+                requestCode, permissions, grantResults
         );
 
-        if (requestCode == MEDIA_PERMISSION_CODE &&
-            pendingRequest != null) {
+        if (requestCode == MEDIA_PERMISSION_CODE
+                && pendingRequest != null) {
 
             boolean granted = true;
 
@@ -152,14 +153,14 @@ public class MainActivity extends Activity {
 
             if (granted) {
                 pendingRequest.grant(
-                    pendingRequest.getResources()
+                        pendingRequest.getResources()
                 );
             } else {
                 pendingRequest.deny();
                 Toast.makeText(
-                    this,
-                    "Microphone or camera permission denied",
-                    Toast.LENGTH_LONG
+                        this,
+                        "Microphone or camera permission denied",
+                        Toast.LENGTH_LONG
                 ).show();
             }
 
@@ -190,4 +191,3 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 }
-
