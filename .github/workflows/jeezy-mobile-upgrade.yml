@@ -1,0 +1,37 @@
+name: JEEZY Mobile Upgrade Build
+on:
+  push:
+    branches: [jeezy-mobile-upgrade]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Check embedded JavaScript syntax
+        run: |
+          node - <<'NODE'
+          const fs=require('fs'),vm=require('vm');
+          const html=fs.readFileSync('Jeezy_OS_Eazy_Ultimate_30_Systems (1).html','utf8');
+          const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+          if(!scripts.length) throw Error('No scripts found');
+          scripts.forEach((m,i)=>new vm.Script(m[1],{filename:'script-'+i+'.js'}));
+          console.log('Parsed '+scripts.length+' scripts');
+          NODE
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JEEZY-Mobile-Upgrade-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
