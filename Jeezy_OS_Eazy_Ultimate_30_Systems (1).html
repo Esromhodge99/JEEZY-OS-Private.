@@ -72,7 +72,25 @@
 </style><style>
 .pedestrian{animation:streetWalk 19s linear infinite;transform-box:fill-box;transform-origin:center}.walkB{animation-duration:24s;animation-direction:reverse}.step{transform-box:fill-box;transform-origin:50% 10%;animation:footstep .55s ease-in-out infinite alternate}.lookoutEyes{transform-box:fill-box;transform-origin:center;animation:lookBlink 4.8s infinite}.wind{animation:windDrift 4s ease-in-out infinite alternate}@keyframes streetWalk{0%{translate:-55px 0}100%{translate:100px 0}}@keyframes footstep{from{rotate:-5deg}to{rotate:5deg}}@keyframes lookBlink{0%,39%,43%,75%,79%,100%{scale:1 1}41%,77%{scale:1 .08}}@keyframes windDrift{from{transform:translateX(-8px);opacity:.2}to{transform:translateX(12px);opacity:.5}}
 </style></head><body>
-<div class="boot" id="boot"><svg class="sig" viewBox="0 0 100 100" aria-label="Jeezy signature logo" role="img"><path fill="none" stroke="currentColor" stroke-width="5" d="M50 3 91 26v48L50 97 9 74V26Z"/><path fill="currentColor" d="M35 26h38v9H58v28c0 13-8 20-21 20-10 0-18-5-21-13l10-5c2 5 6 8 11 8 6 0 9-4 9-10V35H35Z"/></svg><h2>JEEZY OS</h2><div class="bootline">EAZY EDITION · STREET CHARACTER ENGINE INITIALIZING</div><div class="bootbar"></div><button id="skipBoot">Enter system</button></div>
+<div class="boot" id="boot" aria-label="JEEZY OS startup">
+<style>
+#boot{z-index:2147483647;background:radial-gradient(ellipse at 50% 42%,#292013 0%,#100f12 38%,#05070c 76%);color:#f1d28b;gap:12px;align-content:center}
+#boot .bootmark{width:clamp(100px,28vw,170px);height:auto;margin:auto;filter:drop-shadow(0 0 15px #c99a4b66);animation:bootEmblem 2.2s ease-in-out 1 both}
+#boot h2{font-size:clamp(22px,5vw,36px);letter-spacing:.12em;color:#f4d690}
+#boot .bootline{color:#c2aa7a;letter-spacing:.22em;font-size:11px}
+#boot .bootbar{background:#302719;width:150px;height:2px}
+#boot .bootbar:after{background:#e9c373;animation:load 2.2s linear 1 both}
+#boot button{justify-self:center;background:transparent;border:1px solid #665535;color:#e5cb92;font-size:12px;padding:8px 15px}
+@keyframes bootEmblem{0%{opacity:0;transform:scale(.88)}30%{opacity:1;transform:scale(1)}70%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#boot .bootmark,#boot .bootbar:after{animation:none!important}#boot .bootbar:after{width:100%}}
+</style>
+<svg class="bootmark" viewBox="0 0 160 160" role="img" aria-label="Golden Anunnaki-inspired cross emblem">
+<defs><linearGradient id="bootGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b4"/><stop offset=".5" stop-color="#d5a34e"/><stop offset="1" stop-color="#92602c"/></linearGradient></defs>
+<g fill="none" stroke="url(#bootGold)"><circle cx="80" cy="80" r="66" stroke-width="1.5"/><circle cx="80" cy="80" r="59" stroke-width=".8" stroke-dasharray="3 5"/><path d="M80 4v10m0 132v10M4 80h10m132 0h10" stroke-width="2"/></g>
+<path d="M72 25h16v32l25-10 8 12-29 14 29 14-8 12-25-10v43l-8 13-8-13V89L47 99l-8-12 29-14-29-14 8-12 25 10z" fill="url(#bootGold)" stroke="#f5d78d" stroke-width="1.5"/>
+<path d="M80 39v87M51 58l29 15 29-15M51 89l29-16 29 16" fill="none" stroke="#69491e" stroke-width="2"/>
+<path d="M80 62l10 11-10 11-10-11z" fill="#fff0ba"/>
+</svg><h2>@eazyjesuz</h2><div class="bootline">JEEZY OS · INITIALIZING</div><div class="bootbar"></div><button id="skipBoot">Enter system</button></div>
 <header><div class="brand"><svg class="sig" viewBox="0 0 100 100" aria-label="Jeezy signature logo" role="img"><path fill="none" stroke="currentColor" stroke-width="5" d="M50 3 91 26v48L50 97 9 74V26Z"/><path fill="currentColor" d="M35 26h38v9H58v28c0 13-8 20-21 20-10 0-18-5-21-13l10-5c2 5 6 8 11 8 6 0 9-4 9-10V35H35Z"/></svg><h1>JEEZY <span style="font-size:.55em;letter-spacing:2px">OS</span></h1></div><button id="settings">Settings</button></header>
 <main><section class="visual" id="visual" data-state="idle"><div class="orb face" id="face" data-mood="neutral" role="img" aria-label="Jeezy: neutral expression">
 <svg viewBox="-145 -105 530 440" aria-hidden="true" class="portrait">
