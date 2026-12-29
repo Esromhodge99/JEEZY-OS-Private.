@@ -14,6 +14,9 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.JavascriptInterface;
 import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.media.AudioAttributes;
 import android.speech.RecognizerIntent;
 import android.speech.RecognitionListener;
 import android.content.Intent;
@@ -38,6 +41,8 @@ import androidx.webkit.WebViewAssetLoader;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.io.InputStream;
 import java.io.ByteArrayOutputStream;
 import java.net.URL;
@@ -50,6 +55,9 @@ public class MainActivity extends Activity {
     private WebView webView;
     private PermissionRequest pendingRequest;
     private SpeechRecognizer speechRecognizer;
+    private TextToSpeech textToSpeech;
+    private boolean ttsReady = false;
+    private final ConcurrentLinkedQueue<String[]> pendingTts = new ConcurrentLinkedQueue<>();
     private static final int SPEECH_PERMISSION_CODE = 1002;
 
     private static final int MEDIA_PERMISSION_CODE = 1001;
@@ -68,6 +76,26 @@ public class MainActivity extends Activity {
                         )
                         .build();
 
+        textToSpeech = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS && textToSpeech != null) {
+                int language = textToSpeech.setLanguage(Locale.US);
+                ttsReady = language != TextToSpeech.LANG_MISSING_DATA
+                        && language != TextToSpeech.LANG_NOT_SUPPORTED;
+                if (ttsReady) {
+                    textToSpeech.setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build());
+                    textToSpeech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                        @Override public void onStart(String utteranceId) {}
+                        @Override public void onDone(String utteranceId) { sendTtsDone(utteranceId, ""); }
+                        @Override public void onError(String utteranceId) { sendTtsDone(utteranceId, "Android text-to-speech playback failed."); }
+                    });
+                    String[] item;
+                    while ((item = pendingTts.poll()) != null) speakNativeNow(item[0], item[1], Float.parseFloat(item[2]), Float.parseFloat(item[3]));
+                }
+            }
+        });
         webView = new WebView(this);
 
         WebSettings settings = webView.getSettings();
@@ -226,6 +254,24 @@ public class MainActivity extends Activity {
             return true;
         }
         @JavascriptInterface
+        public boolean speak(String text, String utteranceId, float rate, float pitch) {
+            if (text == null || text.trim().isEmpty() || text.length() > 12000) return false;
+            String id = utteranceId == null ? "" : utteranceId.replaceAll("[^A-Za-z0-9_-]", "");
+            runOnUiThread(() -> {
+                String[] item = new String[]{text, id, String.valueOf(Math.max(0.5f, Math.min(2.0f, rate))), String.valueOf(Math.max(0.5f, Math.min(2.0f, pitch)))};
+                if (ttsReady && textToSpeech != null) speakNativeNow(item[0], item[1], Float.parseFloat(item[2]), Float.parseFloat(item[3]));
+                else pendingTts.add(item);
+            });
+            return true;
+        }
+        @JavascriptInterface
+        public void stopSpeaking() {
+            runOnUiThread(() -> {
+                pendingTts.clear();
+                if (textToSpeech != null) textToSpeech.stop();
+            });
+        }
+        @JavascriptInterface
         public void stopListening() {
             runOnUiThread(() -> {
                 if (speechRecognizer != null) {
@@ -233,6 +279,13 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    private void speakNativeNow(String text, String id, float rate, float pitch) {
+        if (textToSpeech == null || !ttsReady) return;
+        textToSpeech.setSpeechRate(rate);
+        textToSpeech.setPitch(pitch);
+        textToSpeech.speak(text, TextToSpeech.QUEUE_ADD, null, id);
     }
 
     private void beginNativeSpeech() {
@@ -398,6 +451,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void sendTtsDone(String id, String error) {
+        if (id == null || !id.matches("[A-Za-z0-9_-]{1,80}")) return;
+        String safeId = JSONObject.quote(id), safeError = JSONObject.quote(error == null ? "" : error);
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(
+                    "window.jeezyNativeTtsDone && window.jeezyNativeTtsDone(" + safeId + "," + safeError + ")", null);
+        });
+    }
+
     private void deliverNativeResult(String requestId, String result) {
         if (requestId == null || !requestId.matches("[A-Za-z0-9_-]{1,80}")) return;
         String safeId = JSONObject.quote(requestId);
@@ -512,6 +574,7 @@ public class MainActivity extends Activity {
         }
 
         if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; }
+        if (textToSpeech != null) { textToSpeech.stop(); textToSpeech.shutdown(); textToSpeech = null; }
         if (webView != null) {
             webView.destroy();
         }
