@@ -167,7 +167,7 @@
 <label>Browser voice</label><select id="voice"></select>
 <label>ElevenLabs API key (encrypted on this device)</label><input id="elevenKey" type="password" autocomplete="off">
 <label>Jeezy ElevenLabs voice ID</label><input id="elevenVoice" placeholder="Jeezy voice ID"><label>Spy ElevenLabs voice ID (optional, separate voice)</label><input id="spyVoice" placeholder="Paste a different ElevenLabs voice ID for Spy"><button type="button" id="spyVoiceTest">Test Spy voice</button>
-<label class="check"><input id="hands" type="checkbox">Hands-free: listen again after reply</label>
+<label class="check"><input id="hands" type="checkbox">Hands-free: automatically listen while app is open</label>
 <p class="hint">AI and ElevenLabs API keys are encrypted with Android Keystore and stored on this device. They are not included in exports. Cloud providers receive prompts and relevant conversation context when used.</p>
 <div class="tools"><button id="save" class="primary">Save settings</button><button id="cancel">Cancel</button></div></dialog>
 <dialog id="notesDlg"><h2>Personal notes</h2><textarea id="notes" rows="10" placeholder="Things Jeezy should remember..."></textarea><div class="tools"><button id="saveNotes" class="primary">Save notes</button><button id="closeNotes">Close</button></div></dialog>
@@ -257,7 +257,7 @@ function submitCodeTask(task){let code=$('codeInput').value.trim();if(!code){$('
 $('reviewCode').onclick=()=>submitCodeTask('Review and debug');$('explainCode').onclick=()=>submitCodeTask('Explain step by step');
 
 function stopListening(){if(recognition){try{recognition.abort()}catch{} recognition=null}if(window.JeezyNativeSpeech&&typeof window.JeezyNativeSpeech.stopListening==='function'){try{window.JeezyNativeSpeech.stopListening()}catch{}}listening=false;if(!busy)state('idle')}
-function stopVoice(){auto=false;stopListening();if(window.speechSynthesis)speechSynthesis.cancel();if(window.JeezyNativeSpeech?.stopSpeaking)window.JeezyNativeSpeech.stopSpeaking();nativeTtsPending.clear();if(audio){audio.pause();audio=null}if(!busy)state('idle')}
+function stopVoice(){auto=false;clearTimeout(handsTimer);stopListening();if(window.speechSynthesis)speechSynthesis.cancel();if(window.JeezyNativeSpeech?.stopSpeaking)window.JeezyNativeSpeech.stopSpeaking();nativeTtsPending.clear();if(audio){audio.pause();audio=null}if(!busy)state('idle')}
 $('stop').onclick=stopVoice;
 let nativeTtsCounter=0,nativeTtsPending=new Map();
 window.jeezyNativeTtsDone=(id,error)=>{let done=nativeTtsPending.get(id);if(done){nativeTtsPending.delete(id);done(error||'')}};
@@ -286,7 +286,7 @@ let context=history.slice(-24);
 let line=await ask(context,controller.signal,'',instruction);line=line.replace(/^\s*\[mood:(?:happy|mad|scared|sad|neutral|thinking)\]\s*/i,'').replace(/^\s*(?:Spy|Jeezy)\s*:\s*/i,'').trim();if(!line)throw Error('The character returned an empty line.');
 transcript.push({speaker,text:line});history.push({role:speaker,content:line});history=history.slice(-120);write('history',history);add(speaker==='spy'?'Spy':'Jeezy',line);
 if(speaker==='spy'){w.classList.add('reacting');m.classList.add('talking');await speak(line,token,cfg.spyVoice||cfg.elevenVoice,'spy');m.classList.remove('talking');w.classList.remove('reacting')}else{expression('mad');await speak(line,token,cfg.elevenVoice,'jeezy')}
-}dashboard()}catch(e){if(token===epoch)add('System','Character conversation stopped: '+e.message)}finally{m.classList.remove('talking');w.classList.remove('reacting');if(token===epoch){busy=false;controller=null;$('send').disabled=false;$('mic').disabled=false;state('idle');if(auto&&cfg.hands)startMic()}}}
+}dashboard()}catch(e){if(token===epoch)add('System','Character conversation stopped: '+e.message)}finally{m.classList.remove('talking');w.classList.remove('reacting');if(token===epoch){busy=false;controller=null;$('send').disabled=false;$('mic').disabled=false;state('idle');if(auto&&cfg.hands)resumeHands()}}}
 async function send(text){text=text.trim();if(!text||busy)return;
 if(/\b(spy|snitch|lookout|trash.can guy)\b/i.test(text) && /\b(ask|hey|yo|talk|say|what|tell|argue|reaction|react|question|conversation|convo|debate|respond)\b/i.test(text)){return runCharacterConversation(text)}
 stopListening();if(window.speechSynthesis)speechSynthesis.cancel();if(audio){audio.pause();audio=null}let token=++epoch;busy=true;$('send').disabled=true;$('mic').disabled=true;$('input').value='';add('You',text);let user={role:'user',content:text};state('thinking');controller=new AbortController();
@@ -294,11 +294,26 @@ try{let hits=await retrieveKnowledge(text);let kbContext=hits.map(x=>'[Document:
 $('spyBtn').onclick=()=>{auto=false;runCharacterConversation('Jeezy calls out the Spy and demands to know what he has been watching. Start a real back-and-forth argument.');};
 $('send').onclick=()=>{auto=cfg.hands;send($('input').value)};$('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();auto=cfg.hands;send($('input').value)}});
 function startMic(){if(busy||listening)return;if(window.JeezyNativeSpeech&&typeof window.JeezyNativeSpeech.startListening==='function'){listening=true;state('listening');let ok=window.JeezyNativeSpeech.startListening();if(ok!==true){listening=false;state('idle');add('System','Android speech service could not start. Check microphone permission and speech services.')}return}let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('System','Speech recognition is unavailable in this browser. Use the Android app microphone after updating, or type your message.');auto=false;return}let r=new SR();recognition=r;r.lang='en-US';r.interimResults=false;r.continuous=false;let received=false;r.onstart=()=>{listening=true;state('listening')};r.onresult=e=>{received=true;let t=Array.from(e.results).map(x=>x[0].transcript).join(' ');recognition=null;listening=false;send(t)};r.onerror=e=>{auto=false;add('System','Microphone: '+e.error);listening=false;state('idle')};r.onend=()=>{if(recognition===r){recognition=null;listening=false;if(!busy)state('idle');if(!received)auto=false}};try{r.start()}catch(e){auto=false;listening=false;add('System',e.message)}}
-window.jeezyNativeSpeechResult=(text)=>{listening=false;if(text){send(text)}else{auto=false;state('idle')}};
-window.jeezyNativeSpeechError=(message)=>{listening=false;auto=false;state('idle');add('System','Android microphone: '+message)};
-$('mic').onclick=()=>{if(listening){auto=false;stopListening()}else{stopVoice();auto=cfg.hands;startMic()}};
+window.jeezyNativeSpeechResult=(text)=>{listening=false;if(text&&text.trim()){handsRetry=0;send(text)}else{state('idle');resumeHands()}};
+let handsRetry=0,handsTimer=null;
+function resumeHands(delay=800){
+ clearTimeout(handsTimer);
+ if(!auto||!cfg.hands||document.hidden||busy||listening)return;
+ handsTimer=setTimeout(()=>{if(auto&&cfg.hands&&!document.hidden&&!busy&&!listening)startMic()},delay);
+}
+window.jeezyNativeSpeechError=(message)=>{
+ listening=false;state('idle');
+ if(auto&&cfg.hands&&/didn't hear|couldn't make out|busy|interrupted/i.test(message)){
+   handsRetry++;resumeHands(Math.min(6000,800*handsRetry));return;
+ }
+ auto=false;add('System','Android microphone: '+message);
+};
+$('mic').onclick=()=>{if(listening||auto){auto=false;clearTimeout(handsTimer);stopListening()}else{stopVoice();auto=cfg.hands;handsRetry=0;startMic()}};
 $('clear').onclick=()=>{if(!confirm('Start a new chat? Current chat history will be cleared.'))return;epoch++;controller?.abort();stopVoice();busy=false;$('send').disabled=false;$('mic').disabled=false;history=[];write('history',history);render()};
 render();state('idle');expression('neutral');
+// Hands-free is opt-in. Android requires microphone permission and a foreground app.
+if(cfg.hands){auto=true;resumeHands(1500)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(handsTimer);stopListening()}else if(auto&&cfg.hands)resumeHands(1000)});
 $('skipBoot').onclick=()=>$('boot').hidden=true;setTimeout(()=>$('boot').hidden=true,1700);
 
 // Portable owner backup. API keys are deliberately excluded.
