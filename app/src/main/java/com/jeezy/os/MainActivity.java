@@ -293,6 +293,21 @@ public class MainActivity extends Activity {
     // directly from encrypted Android storage and are never returned to JavaScript.
     public class NativeApi {
         @JavascriptInterface
+        public void requestAiAsync(String requestId, String provider, String base, String model, String bodyJson) {
+            new Thread(() -> {
+                String result = requestAi(provider, base, model, bodyJson);
+                deliverNativeResult(requestId, result);
+            }, "Jeezy-AI-Network").start();
+        }
+
+        @JavascriptInterface
+        public void requestElevenLabsAsync(String requestId, String voiceId, String text) {
+            new Thread(() -> {
+                String result = requestElevenLabs(voiceId, text);
+                deliverNativeResult(requestId, result);
+            }, "Jeezy-Voice-Network").start();
+        }
+
         public String requestAi(String provider, String base, String model, String bodyJson) {
             HttpURLConnection connection = null;
             try {
@@ -340,7 +355,6 @@ public class MainActivity extends Activity {
             } finally { if (connection != null) connection.disconnect(); }
         }
 
-        @JavascriptInterface
         public String requestElevenLabs(String voiceId, String text) {
             HttpURLConnection connection = null;
             try {
@@ -382,6 +396,17 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) { return "{\"ok\":false,\"error\":\"Voice request failed.\"}"; }
             } finally { if (connection != null) connection.disconnect(); }
         }
+    }
+
+    private void deliverNativeResult(String requestId, String result) {
+        if (requestId == null || !requestId.matches("[A-Za-z0-9_-]{1,80}")) return;
+        String safeId = JSONObject.quote(requestId);
+        String safeResult = JSONObject.quote(result == null ? "{}" : result);
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(
+                "window.jeezyNativeResponse && window.jeezyNativeResponse(" + safeId + "," + safeResult + ")", null
+            );
+        });
     }
 
     private String readLimited(InputStream stream, int maxBytes) throws Exception {
