@@ -308,9 +308,44 @@ public class MainActivity extends Activity {
                 @Override public void onBufferReceived(byte[] buffer) {}
                 @Override public void onEndOfSpeech() {}
                 @Override public void onError(int error) {
-                    String message = error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS
-                            ? "Microphone permission denied."
-                            : "Speech recognition error " + error + ". Check your Android speech service and internet.";
+                    String message;
+                    switch (error) {
+                        case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+                            message = "Speech service timed out. Check your connection and try again.";
+                            break;
+                        case SpeechRecognizer.ERROR_NETWORK:
+                            message = "Speech service network error. Check your internet connection.";
+                            break;
+                        case SpeechRecognizer.ERROR_AUDIO:
+                            message = "Android could not capture microphone audio. Check microphone access and try again.";
+                            break;
+                        case SpeechRecognizer.ERROR_SERVER:
+                            message = "Android speech server returned an error. Try again shortly.";
+                            break;
+                        case SpeechRecognizer.ERROR_CLIENT:
+                            message = "Speech recognition was interrupted. Tap the microphone again.";
+                            break;
+                        case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
+                            message = "I didn't hear speech. Tap the microphone and start speaking.";
+                            break;
+                        case SpeechRecognizer.ERROR_NO_MATCH:
+                            message = "I couldn't make out any words. Move closer to the microphone and speak clearly.";
+                            break;
+                        case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
+                            message = "Android speech service is busy. Wait a moment and try again.";
+                            break;
+                        case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
+                            message = "Microphone permission denied. Allow microphone access in Android app settings.";
+                            break;
+                        case SpeechRecognizer.ERROR_TOO_MANY_REQUESTS:
+                            message = "Android speech service is receiving too many requests. Wait briefly and retry.";
+                            break;
+                        case SpeechRecognizer.ERROR_SERVER_DISCONNECTED:
+                            message = "Android speech service disconnected. Check that Google's speech services are enabled and updated.";
+                            break;
+                        default:
+                            message = "Android speech recognition error " + error + ". You can still type messages.";
+                    }
                     sendSpeechError(message);
                 }
                 @Override public void onResults(Bundle results) {
