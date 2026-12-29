@@ -12,7 +12,19 @@ import android.webkit.WebSettings;
 import android.webkit.PermissionRequest;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
+import android.webkit.JavascriptInterface;
 import android.widget.Toast;
+import android.content.SharedPreferences;
+import android.util.Base64;
+
+import java.nio.ByteBuffer;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -58,6 +70,8 @@ public class MainActivity extends Activity {
                 );
             }
         });
+
+        webView.addJavascriptInterface(new SecureStore(), "JeezySecureStore");
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -166,6 +180,74 @@ public class MainActivity extends Activity {
 
             pendingRequest = null;
         }
+    }
+
+
+    // API credentials are encrypted at rest with a non-exportable Android Keystore key.
+    private static final String KEY_ALIAS = "jeezy_os_api_secrets_v1";
+    private static final String PREFS_NAME = "jeezy_secure_secrets";
+
+    public class SecureStore {
+        @JavascriptInterface
+        public String getSecret(String name) {
+            if (!validSecretName(name)) return "";
+            try {
+                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                String encoded = prefs.getString(name, null);
+                if (encoded == null) return "";
+                byte[] packed = Base64.decode(encoded, Base64.NO_WRAP);
+                ByteBuffer buffer = ByteBuffer.wrap(packed);
+                byte[] iv = new byte[12];
+                buffer.get(iv);
+                byte[] ciphertext = new byte[buffer.remaining()];
+                buffer.get(ciphertext);
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.DECRYPT_MODE, getOrCreateSecretKey(), new GCMParameterSpec(128, iv));
+                return new String(cipher.doFinal(ciphertext), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean setSecret(String name, String value) {
+            if (!validSecretName(name) || value == null) return false;
+            try {
+                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                if (value.isEmpty()) return prefs.edit().remove(name).commit();
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey());
+                byte[] iv = cipher.getIV();
+                byte[] ciphertext = cipher.doFinal(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                ByteBuffer buffer = ByteBuffer.allocate(iv.length + ciphertext.length);
+                buffer.put(iv);
+                buffer.put(ciphertext);
+                String encoded = Base64.encodeToString(buffer.array(), Base64.NO_WRAP);
+                return prefs.edit().putString(name, encoded).commit();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
+
+    private boolean validSecretName(String name) {
+        return name != null && (name.equals("elevenlabs")
+                || name.matches("ai:(openai|gemini|ollama|lm|custom)"));
+    }
+
+    private SecretKey getOrCreateSecretKey() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        java.security.Key existing = keyStore.getKey(KEY_ALIAS, null);
+        if (existing instanceof SecretKey) return (SecretKey) existing;
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build());
+        return generator.generateKey();
     }
 
     @Override
