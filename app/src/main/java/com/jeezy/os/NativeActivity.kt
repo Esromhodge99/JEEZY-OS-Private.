@@ -129,14 +129,7 @@ class NativeActivity : ComponentActivity() {
 
 @Composable
 fun NightBlockScene() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val artwork = remember(context) {
-        context.assets.open("night_block.svg").use { com.caverock.androidsvg.SVG.getFromInputStream(it) }
-            .apply { setDocumentWidth(530f); setDocumentHeight(440f) }
-    }
-    Canvas(Modifier.fillMaxWidth().height(210.dp)) {
-        drawIntoCanvas { canvas -> artwork.renderToCanvas(canvas.nativeCanvas, android.graphics.RectF(0f, 0f, size.width, size.height)) }
-    }
+    AnimatedNightBlock()
 }
 
 @Composable
