@@ -21,6 +21,7 @@
         android:required="false" />
 
     <application
+        android:icon="@drawable/jeezy_eye_icon"
         android:label="JEEZY OS"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
