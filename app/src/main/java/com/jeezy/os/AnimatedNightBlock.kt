@@ -500,7 +500,23 @@ private class StreetFX {
             val stride = if(moving) wave(phase * strideRate)*7f*scale else 0f
             val bob = if(moving) abs(wave(phase))*1.5f*scale else 0f
             p.color=0x66050810; n.drawOval(x-9f*scale,y-2f,x+9f*scale,y+3f*scale,p)
-            drawPed(n, p, x, y, scale * 1.30f, stride, bob + if (reacting) 0.7f else 0f, if (yielding) Mood.WAIT else mood, i, a.dir, if (reducedMotion) 0 else (t * 16.0).toInt())
+            val springAge = (t % 2.4).coerceIn(0.0, 2.4)
+            val yawTarget = when (event) {
+                "SCATTER" -> if (a.x < 265f) -.72f else .72f
+                "INVESTIGATE", "CONFRONT", "LOUD", "DUCK" -> if (a.x < 265f) .58f else -.58f
+                else -> 0f
+            }
+            val anticipation = if (reducedMotion || !eventReact) 0f else sin(springAge * 7.2 + i * .12).toFloat() * .13f * kotlin.math.exp(-2.5 * springAge).toFloat()
+            val springYaw = if (reducedMotion) 0f else yawTarget * (1f - kotlin.math.exp(-3.8 * springAge).toFloat()) + anticipation
+            drawPed(n, p, x, y, scale * 1.30f, stride, bob + if (reacting) 0.7f else 0f, if (yielding) Mood.WAIT else mood, i, a.dir, if (reducedMotion) 0 else (t * 16.0).toInt(), springYaw)
+            if (!reducedMotion && eventReact && springAge < .42) {
+                val alpha = (105f * (1f - springAge / .42)).toInt().coerceIn(0, 105)
+                p.style = Paint.Style.STROKE; p.strokeWidth = 1.1f
+                p.color = (alpha shl 24) or 0x00f0c879
+                n.drawArc(x - 14f * scale, y - 49f * scale, x + 14f * scale, y - 19f * scale,
+                    if (a.x < 265f) 205f else -25f, if (a.x < 265f) 95f else 95f, false, p)
+                p.style = Paint.Style.FILL
+            }
 
         }
         if (near) chase(n,p,t)
