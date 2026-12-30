@@ -67,6 +67,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
 
             // Wind-driven street debris and a fictional, non-graphic police pursuit.
             drawStreetMotion(n, p, t)
+            drawNeighborhoodCycle(n, p, t)
             // Fine rain remains behind the foreground character.
             p.color = 0xffb8c9df.toInt()
             p.alpha = 75
@@ -276,6 +277,78 @@ private fun drawReaction(n: NativeCanvas, p: Paint, reaction: String) {
         }
         p.color = 0xff793b3d.toInt()
         n.drawPath(smile, p)
+    }
+    p.style = Paint.Style.FILL
+}
+
+
+/** A 120-second fictional neighborhood cycle. Events stay distant and non-graphic.
+ * The scene clock pauses naturally when the composable leaves composition.
+ */
+private fun drawNeighborhoodCycle(n: NativeCanvas, p: Paint, t: Double) {
+    val phase = (t % 120.0).toFloat()
+    p.style = Paint.Style.FILL
+    // Slow flickering storefront lights and an overhead lamp.
+    val lamp = (120 + 35 * sin(t * 1.7)).toInt().coerceIn(0, 255)
+    p.color = (lamp shl 24) or 0x00e8ba68
+    n.drawOval(24f, 262f, 94f, 275f, p)
+    // A passing group of hooded figures; faces are deliberately indistinct.
+    if (phase in 12f..30f || phase in 72f..88f) {
+        val local = if (phase < 40f) phase - 12f else phase - 72f
+        val x = 35f + local * 4f
+        for (i in 0..2) {
+            val xx = x + i * 12f
+            val yy = 286f + i * 2f
+            val bob = (sin(t * 3.1 + i) * 1.2).toFloat()
+            p.color = 0xff20232b.toInt()
+            n.drawRoundRect(xx-4f, yy-15f+bob, xx+4f, yy-3f, 2f, 2f, p)
+            n.drawCircle(xx, yy-18f+bob, 4f, p)
+            p.color = 0xff8a929c.toInt()
+            n.drawRect(xx-2f, yy-19f+bob, xx+2f, yy-18f+bob, p)
+            p.color = 0xff171a22.toInt()
+            p.strokeWidth = 2f
+            val stride = (sin(t*4+i)*2).toFloat()
+            n.drawLine(xx-2f, yy-4f, xx-3f+stride, yy+1f, p)
+            n.drawLine(xx+2f, yy-4f, xx+3f-stride, yy+1f, p)
+        }
+    }
+    // Storefront disturbance: silhouettes separate as bystanders retreat.
+    if (phase in 34f..49f) {
+        val progress = (phase - 34f) / 15f
+        for (i in 0..2) {
+            val x = 40f + i*12f - progress*30f
+            val y = 280f + i*2f
+            p.color = 0xff302a32.toInt()
+            n.drawCircle(x, y-17f, 3.5f, p)
+            n.drawRoundRect(x-4f, y-13f, x+4f, y-3f, 2f, 2f, p)
+            p.strokeWidth = 2f
+            val stride = (sin(t*7+i)*3).toFloat()
+            n.drawLine(x-2f,y-4f,x-4f+stride,y+2f,p)
+            n.drawLine(x+2f,y-4f,x+4f-stride,y+2f,p)
+        }
+    }
+    // Emergency response: colored light pools and a passing patrol vehicle.
+    if (phase in 50f..70f || phase in 94f..110f) {
+        val local = if (phase < 80f) phase-50f else phase-94f
+        val x = -55f + local*31f
+        val y = 275f
+        p.color = 0xff263341.toInt()
+        n.drawRoundRect(x,y,x+48f,y+12f,4f,4f,p)
+        n.drawRoundRect(x+10f,y-6f,x+33f,y+3f,3f,3f,p)
+        p.color = 0xff9ba6af.toInt()
+        n.drawRect(x+14f,y-4f,x+28f,y,p)
+        p.color = 0xff151a21.toInt()
+        n.drawCircle(x+9f,y+12f,3.5f,p); n.drawCircle(x+39f,y+12f,3.5f,p)
+        p.color = if (sin(t*9)>0) 0xffd75b5b.toInt() else 0xff5989df.toInt()
+        n.drawRect(x+18f,y-8f,x+26f,y-5f,p)
+        p.alpha = 70
+        n.drawOval(x-15f,y+11f,x+55f,y+18f,p)
+        p.alpha = 255
+    }
+    // Aftermath: distant flashing response lights, no injuries depicted.
+    if (phase in 110f..118f) {
+        p.color = if (sin(t*6)>0) 0x669d4452 else 0x66536fbc
+        n.drawOval(65f,272f,125f,284f,p)
     }
     p.style = Paint.Style.FILL
 }
