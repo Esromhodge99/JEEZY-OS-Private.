@@ -360,7 +360,7 @@ class NativeActivity : ComponentActivity() {
                             val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                             ensureActive()
                             streamingReply = ""
-                            turns = ChatRules.bound(turns + Turn("assistant", reply))
+                            turns = (turns + Turn("assistant", reply)).takeLast(60)
                             state = state.done()
                         } catch (e: CancellationException) { throw e }
                         catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
@@ -377,7 +377,7 @@ class NativeActivity : ComponentActivity() {
                                     lastQuestion = spoken
                                     if (!ChatRules.validConfig(endpoint, model)) { prompt = spoken; settings = true; autoVoice = false }
                                     else if (state.phase != Phase.RUNNING) {
-                                        turns = ChatRules.bound(turns + Turn("user", spoken))
+                                        turns = (turns + Turn("user", spoken)).takeLast(60)
                                         state = state.start()
                                         requestStartedAt = android.os.SystemClock.elapsedRealtime()
                                         activeSpeaker = "jeezy"
@@ -388,7 +388,7 @@ class NativeActivity : ComponentActivity() {
                                                 val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                                                 ensureActive()
                                                 streamingReply = ""
-                            turns = ChatRules.bound(turns + Turn("assistant", reply))
+                            turns = (turns + Turn("assistant", reply)).takeLast(60)
                                                 state = state.done()
                                             } catch (e: CancellationException) { throw e }
                                             catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
@@ -702,7 +702,7 @@ class NativeActivity : ComponentActivity() {
                                         settings = true
                                     } else {
                                         lastQuestion = prompt
-                                        turns = ChatRules.bound(turns + Turn("user", prompt))
+                                        turns = (turns + Turn("user", prompt)).takeLast(60)
                                         prompt = ""
                                         activeSpeaker = "jeezy"
                                         state = state.start()
@@ -716,7 +716,7 @@ class NativeActivity : ComponentActivity() {
                                                 val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                                                 ensureActive()
                                                 streamingReply = ""
-                            turns = ChatRules.bound(turns + Turn("assistant", reply))
+                            turns = (turns + Turn("assistant", reply)).takeLast(60)
                                                 state = state.done()
                                                 if (voiceOutputEnabled && ttsReady) {
                                                     activeSpeaker = "jeezy"
@@ -760,7 +760,7 @@ class NativeActivity : ComponentActivity() {
                                                 val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                                                 ensureActive()
                                                 streamingReply = ""
-                                                turns = ChatRules.bound(turns + Turn("user", "[ASK SPY] $question") + Turn("assistant", "SPY: $reply"))
+                                                turns = (turns + Turn("user", "[ASK SPY] $question") + Turn("assistant", "SPY: $reply")).takeLast(60)
                                                 state = state.done()
                                             } catch (e: CancellationException) { throw e }
                                             catch (e: Exception) { state = state.fail(e.message ?: "Spy request failed") }
