@@ -34,6 +34,17 @@ class JeezyCoreRulesTest {
     }
 
     @Test
+    fun systemCharacterInstructionSurvivesHistoryTrimming() {
+        val turns = listOf(Turn("system", "You are Jeezy.")) +
+            (1..25).map { Turn(if (it % 2 == 0) "user" else "assistant", "message-$it") }
+        val bounded = ChatRules.bound(turns, limit = 20, maxChars = 1000)
+        assertEquals("system", bounded.first().role)
+        assertEquals("You are Jeezy.", bounded.first().content)
+        assertEquals(20, bounded.size)
+        assertEquals("message-25", bounded.last().content)
+    }
+
+    @Test
     fun endpointMustUseHttpsAndModelMustBePresent() {
         assertTrue(ChatRules.validConfig("https://example.com/v1/chat/completions", "model"))
         assertFalse(ChatRules.validConfig("http://example.com/v1/chat/completions", "model"))
