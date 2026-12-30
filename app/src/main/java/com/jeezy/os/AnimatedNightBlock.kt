@@ -6,14 +6,13 @@ import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.unit.dp
 import kotlin.math.*
 
 /** Cached illustration layers plus lightweight frame-driven scene animation. */
@@ -43,19 +42,16 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
         val start = withFrameMillis { it }
         while (true) withFrameMillis { elapsed = it - start }
     }
-    val sceneHeight = (LocalConfiguration.current.screenHeightDp * 0.42f).coerceIn(150f, 340f).dp
-    Canvas(Modifier.fillMaxWidth().height(sceneHeight)) {
+    Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds()) {
         drawIntoCanvas { c ->
             val n = c.nativeCanvas
-            val scale = min(size.width / 530f, size.height / 440f)
-            val dx = (size.width - 530f * scale) / 2
-            val dy = (size.height - 440f * scale) / 2
+            val scaleX = size.width / 530f
+            val scaleY = size.height / 440f
             val t = elapsed / 1000.0
             val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             val rect = RectF(0f, 0f, 530f, 440f)
             n.save()
-            n.translate(dx, dy)
-            n.scale(scale, scale)
+            n.scale(scaleX, scaleY)
             n.clipRect(rect)
             n.drawBitmap(layers[0], null, rect, p)
 
@@ -126,17 +122,17 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             n.drawBitmap(layers[frame], null, rect, p)
             if (reaction.isNotEmpty() && !talking) drawReaction(n, p, reaction)
             n.restore()
-            // Fine animated gold frame and corner engravings.
+            n.restore() // Frame is drawn in viewport coordinates.
             p.style = Paint.Style.STROKE
             p.strokeWidth = 1.4f
             p.color = 0xffd5ad61.toInt()
-            n.drawRect(2f, 2f, 528f, 438f, p)
-            for (cx in listOf(8f, 522f)) {
-                for (cy in listOf(8f, 432f)) {
+            n.drawRect(2f, 2f, size.width - 2f, size.height - 2f, p)
+            for (cx in listOf(8f, size.width - 8f)) {
+                for (cy in listOf(8f, size.height - 8f)) {
                     n.drawCircle(cx, cy, 3f + (sin(t * 1.5) + 1).toFloat(), p)
                 }
             }
-            n.restore()
+
         }
     }
 }
