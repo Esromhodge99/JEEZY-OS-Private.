@@ -45,6 +45,7 @@ class NativeActivity : ComponentActivity() {
         setContent {
             var endpoint by remember { mutableStateOf(prefs.getString("endpoint", "https://api.openai.com/v1/chat/completions") ?: "https://api.openai.com/v1/chat/completions") }
             var model by remember { mutableStateOf(prefs.getString("model", "gpt-6.2-sol") ?: "gpt-6.2-sol") }
+            var fallbackModel by remember { mutableStateOf(prefs.getString("fallback_model", "") ?: "") }
             var key by remember { mutableStateOf(SecureKeyStore.read(this@NativeActivity)) }
             var prompt by remember { mutableStateOf("") }
             var photo by remember { mutableStateOf<Bitmap?>(null) }
@@ -142,7 +143,7 @@ class NativeActivity : ComponentActivity() {
                                         val url = endpoint; val selected = model; val token = key
                                         request = scope.launch {
                                             try {
-                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge)) }
+                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge), fallbackModel) }
                                                 ensureActive()
                                                 turns = ChatRules.bound(turns + Turn("assistant", reply))
                                                 state = state.done()
@@ -297,8 +298,12 @@ class NativeActivity : ComponentActivity() {
                                 }
                                 OutlinedTextField(endpoint, { endpoint = it }, label = { Text("API endpoint URL (HTTPS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                                 OutlinedTextField(model, { model = it }, label = { Text("Model ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                if (selectedProvider == "Gemini") {
+                                    OutlinedTextField(fallbackModel, { fallbackModel = it.trim() }, label = { Text("Fallback model ID (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                    Text("After two retries, try this model once. Leave blank to disable.", fontSize = 11.sp, color = Color(0xFFB5C0D0))
+                                }
                                 OutlinedTextField(key, { key = it }, label = { Text("API key") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation())
-                                Button(onClick = { prefs.edit().putString("endpoint", endpoint).putString("model", model).apply(); SecureKeyStore.write(this@NativeActivity, key); settings = false }, enabled = endpoint.startsWith("https://") && model.isNotBlank()) { Text("SAVE PROVIDER SETTINGS") }
+                                Button(onClick = { prefs.edit().putString("endpoint", endpoint).putString("model", model).putString("fallback_model", fallbackModel).apply(); SecureKeyStore.write(this@NativeActivity, key); settings = false }, enabled = endpoint.startsWith("https://") && model.isNotBlank()) { Text("SAVE PROVIDER SETTINGS") }
                                 Text("API key is encrypted with Android Keystore on this device.", color = Color(0xFFE5B85C), fontSize = 11.sp)
                             }
                         } else {
