@@ -117,6 +117,35 @@ class NativeActivity : ComponentActivity() {
                 }
             }
             var turns by remember { mutableStateOf(emptyList<Turn>()) }
+                            AutoVoiceListener(autoVoice && !boot && !settings && !systems && !voiceStudio, state.phase == Phase.RUNNING || assistantSpeaking) { spoken -> autoMessage = spoken }
+                            LaunchedEffect(autoMessage) {
+                                if (autoMessage.isNotBlank()) {
+                                    val spoken = autoMessage
+                                    autoMessage = ""
+                                    if (!ChatRules.validConfig(endpoint, model)) { prompt = spoken; settings = true; autoVoice = false }
+                                    else if (state.phase != Phase.RUNNING) {
+                                        turns = ChatRules.bound(turns + Turn("user", spoken))
+                                        state = state.start()
+                                        activeSpeaker = "jeezy"
+                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy, the user's personal Bronx-born street-smart AI character inside JEEZY OS. Keep your voice confident, witty, direct and natural. Do not claim to perform actions you cannot perform.")) + turns, limit = 19)
+                                        val url = endpoint; val selected = model; val token = key
+                                        request = scope.launch {
+                                            try {
+                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, history) }
+                                                ensureActive()
+                                                turns = ChatRules.bound(turns + Turn("assistant", reply))
+                                                state = state.done()
+                                                if (voiceOutputEnabled && ttsReady) {
+                                                    activeSpeaker = "jeezy"
+                                                    offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
+                                                    speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-reply")
+                                                }
+                                            } catch (e: CancellationException) { throw e }
+                                            catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
+                                        }
+                                    }
+                                }
+                            }
             MaterialTheme(typography = Typography(
                 displayLarge = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
                 titleLarge = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
@@ -145,7 +174,14 @@ class NativeActivity : ComponentActivity() {
                             Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("JEEZY / VIDEO CHAT", color = Color(0xFFE5B85C))
                                 NightBlockScene(assistantSpeaking, spySpeaking && spyTalkEnabled)
-                                Text("YOUR FRONT CAMERA")
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("YOUR FRONT CAMERA")
+                                    TextButton(onClick = {
+                                        if (autoVoice) autoVoice = false
+                                        else if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) autoVoice = true
+                                        else speechPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                                    }) { Text(if (autoVoice) "MIC ON" else "AUTO MIC") }
+                                }
                                 FrontCameraPreview(Modifier.fillMaxWidth().weight(1f))
                                 Text("Local preview only. Video is not sent to the AI.", fontSize = 12.sp)
                             }
@@ -269,35 +305,6 @@ class NativeActivity : ComponentActivity() {
                                     if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) videoChat = true
                                     else cameraPermission.launch(android.Manifest.permission.CAMERA)
                                 }) { Text("VIDEO CHAT") }
-                            }
-                            AutoVoiceListener(autoVoice, state.phase == Phase.RUNNING || assistantSpeaking) { spoken -> autoMessage = spoken }
-                            LaunchedEffect(autoMessage) {
-                                if (autoMessage.isNotBlank()) {
-                                    val spoken = autoMessage
-                                    autoMessage = ""
-                                    if (!ChatRules.validConfig(endpoint, model)) { prompt = spoken; settings = true; autoVoice = false }
-                                    else if (state.phase != Phase.RUNNING) {
-                                        turns = ChatRules.bound(turns + Turn("user", spoken))
-                                        state = state.start()
-                                        activeSpeaker = "jeezy"
-                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy, the user's personal Bronx-born street-smart AI character inside JEEZY OS. Keep your voice confident, witty, direct and natural. Do not claim to perform actions you cannot perform.")) + turns, limit = 19)
-                                        val url = endpoint; val selected = model; val token = key
-                                        request = scope.launch {
-                                            try {
-                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, history) }
-                                                ensureActive()
-                                                turns = ChatRules.bound(turns + Turn("assistant", reply))
-                                                state = state.done()
-                                                if (voiceOutputEnabled && ttsReady) {
-                                                    activeSpeaker = "jeezy"
-                                                    offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
-                                                    speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-reply")
-                                                }
-                                            } catch (e: CancellationException) { throw e }
-                                            catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
-                                        }
-                                    }
-                                }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(enabled = state.phase != Phase.RUNNING && prompt.isNotBlank(), onClick = {
