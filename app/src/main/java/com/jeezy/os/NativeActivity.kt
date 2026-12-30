@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
@@ -149,6 +150,7 @@ class NativeActivity : ComponentActivity() {
                                     listOf("OpenAI", "Gemini", "Grok", "Custom LLM").forEach { provider ->
                                         FilterChip(selected = selectedProvider == provider, onClick = {
                                             selectedProvider = provider
+                                            availableModels = emptyList()
                                             when (provider) {
                                                 "OpenAI" -> { endpoint = "https://api.openai.com/v1/chat/completions"; model = "gpt-6.2-sol" }
                                                 "Gemini" -> { endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"; model = "gemini-2.5-flash" }
@@ -183,7 +185,7 @@ class NativeActivity : ComponentActivity() {
                                 }
                                 OutlinedTextField(endpoint, { endpoint = it }, label = { Text("API endpoint URL (HTTPS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                                 OutlinedTextField(model, { model = it }, label = { Text("Model ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                                OutlinedTextField(key, { key = it }, label = { Text("API key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(key, { key = it }, label = { Text("API key") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation())
                                 Button(onClick = { prefs.edit().putString("endpoint", endpoint).putString("model", model).apply(); SecureKeyStore.write(this@NativeActivity, key); settings = false }, enabled = endpoint.startsWith("https://") && model.isNotBlank()) { Text("SAVE PROVIDER SETTINGS") }
                                 Text("API key is encrypted with Android Keystore on this device.", color = Color(0xFFE5B85C), fontSize = 11.sp)
                             }
