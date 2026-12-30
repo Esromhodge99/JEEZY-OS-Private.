@@ -371,7 +371,8 @@ private class StreetFX {
                 abs((car.x + car.width * car.scale * .5f) - a.x) < 27f
             } }
             val yielding = vehicleNear && a.y >= 300f
-            val x = a.x + separation.coerceIn(-5f,5f) + if(reacting || yielding) -a.dir*4f else 0f
+            val exitOffset = if (event == "EXIT" && role == "LOOKOUT") 22f else 0f
+            val x = a.x + separation.coerceIn(-5f,5f) + (if(reacting || yielding) -a.dir*4f else 0f) + a.dir*exitOffset
             val y = a.y
             val scale = .64f+(y-260f)*.008f
             val moving = mood == Mood.WALK || mood == Mood.CROSS
