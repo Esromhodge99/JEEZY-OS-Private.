@@ -18,7 +18,7 @@ import kotlin.math.*
 
 /** Cached illustration layers plus lightweight frame-driven scene animation. */
 @Composable
-fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, reaction: String = "", modifier: Modifier = Modifier) {
+fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, reaction: String = "", crowdDensity: String = "Block", sceneEvent: String = "IDLE", onNpcTap: (String) -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val layers = remember(context) {
         listOf("night_background.svg", "night_body.svg", "night_head.svg",
@@ -49,6 +49,21 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
     val rect = remember { RectF(0f, 0f, 530f, 440f) }
     val fx = remember { StreetFX() }
     val district = remember { DistrictArt() }
+    val districtLayer = remember(context) {
+        android.graphics.Bitmap.createBitmap(1060, 880, Bitmap.Config.ARGB_8888).also { bitmap ->
+            val canvas = NativeCanvas(bitmap)
+            canvas.scale(2f, 2f)
+            district.draw(canvas, Paint(Paint.ANTI_ALIAS_FLAG), 0.0)
+        }
+    }
+    var crowdPulse by remember { mutableStateOf("IDLE") }
+    LaunchedEffect(sceneEvent) {
+        // Independent low-frequency crowd director; never tied to token streaming.
+        while (true) {
+            crowdPulse = sceneEvent
+            kotlinx.coroutines.delay(80L) // 12.5 Hz decision cadence
+        }
+    }
     val reactionPath = remember { android.graphics.Path() }
     var elapsed by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
@@ -58,7 +73,21 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             elapsed = (frame - start) / 1_000_000L
         }
     }
-    Canvas(modifier.fillMaxWidth().aspectRatio(530f / 440f).clipToBounds()) {
+    Canvas(modifier.fillMaxWidth().aspectRatio(530f / 440f).clipToBounds()
+        .pointerInput(crowdDensity, onNpcTap) {
+            androidx.compose.foundation.gestures.detectTapGestures { tap ->
+                val sx = tap.x / size.width * 530f
+                val sy = tap.y / size.height * 440f
+                if (crowdDensity != "Off") {
+                    val hit = when {
+                        sx in 0f..530f && sy in 245f..270f -> "stoop and deli watcher"
+                        sx in 0f..530f && sy in 300f..330f -> "near-side walker"
+                        else -> null
+                    }
+                    hit?.let(onNpcTap)
+                }
+            }
+        }) {
         drawIntoCanvas { c ->
             val n = c.nativeCanvas
             val scaleX = size.width / 530f
@@ -77,10 +106,10 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             n.drawBitmap(layers[0], null, rect, p)
 
             val cycle = t % 210.0
-            district.draw(n,p,cycle)
+            n.drawBitmap(districtLayer, null, rect, p)
             fx.lighting(n,p,cycle)
             fx.ufo(n,p,cycle)
-            fx.actors(n,p,cycle)
+            fx.actors(n,p,cycle,crowdDensity,crowdPulse)
             streetMotion.progress = ((cycle % 2.0) / 2.0).toFloat()
             streetMotion.draw(n)
             fx.atmosphere(n,p,cycle)
@@ -238,11 +267,13 @@ private class StreetFX {
         for(i in 0..4) n.drawCircle(x-24f+i*12f,y+11f,2f,p)
     }
     // Ground-contact painter order: far pedestrians, far traffic, near traffic, near pedestrians.
-    fun actors(n: NativeCanvas,p: Paint,t: Double) {
-        people(n,p,t,false)
+    fun actors(n: NativeCanvas,p: Paint,t: Double,density: String,event: String) {
+        val cap = when (density) { "Off" -> 0; "Packed" -> 6; else -> 3 }
+        if (cap == 0) { traffic(n,p,t,false); traffic(n,p,t,true); return }
+        people(n,p,t,false,cap,event)
         traffic(n,p,t,false)
         traffic(n,p,t,true)
-        people(n,p,t,true)
+        people(n,p,t,true,cap,event)
     }
     private enum class Mood { WALK, DELI, WAIT, CROSS, TALK, PHONE, REACT }
     private data class Ped(val x: Float, val y: Float, val dir: Float, val mood: Mood, val phase: Double, val visible: Boolean = true)
@@ -312,13 +343,16 @@ private class StreetFX {
         }
     }
 
-    fun people(n: NativeCanvas,p: Paint,t: Double, near: Boolean) {
+    fun people(n: NativeCanvas,p: Paint,t: Double, near: Boolean, cap: Int, event: String) {
         p.style=Paint.Style.FILL
-        for(i in 0..5) {
+        for(i in 0 until cap) {
             var a = pedestrian(i,t)
             if (!a.visible || ((a.y >= 300f) != near)) continue
-            val reacting = (t % 70.0 in 32.0..40.0) && a.x in 130f..420f
-            val mood = if (reacting) Mood.REACT else a.mood
+            val role = when (i) { 0, 1 -> "STOOP / DELI WATCHER"; 4 -> "LOOKOUT"; else -> "WALKER" }
+            val eventReact = event == "THINKING" || event == "VOICE" || event == "SPY" || event == "ERROR"
+            val reactWindow = eventReact && (t * 12.5 % 2.4) < 1.15
+            val reacting = ((t % 70.0 in 32.0..40.0) || reactWindow) && a.x in 35f..495f
+            val mood = if (reacting) Mood.REACT else if (event == "VOICE" && role == "LOOKOUT") Mood.TALK else a.mood
             // Local pedestrian avoidance: keep a personal-space gap without
             // changing the scheduled route or crossing reservation.
             var separation = 0f
@@ -332,7 +366,12 @@ private class StreetFX {
                     separation += sign*(13f-abs(dx))*.35f
                 }
             }
-            val x = a.x + separation.coerceIn(-5f,5f) + if(reacting) -a.dir*4f else 0f
+            val vehicleNear = (0..1).any { lane -> (0..2).any { idx ->
+                val car = engine.vehicle(t, lane, idx)
+                abs((car.x + car.width * car.scale * .5f) - a.x) < 27f
+            } }
+            val yielding = vehicleNear && a.y >= 300f
+            val x = a.x + separation.coerceIn(-5f,5f) + if(reacting || yielding) -a.dir*4f else 0f
             val y = a.y
             val scale = .64f+(y-260f)*.008f
             val moving = mood == Mood.WALK || mood == Mood.CROSS
@@ -340,7 +379,7 @@ private class StreetFX {
             val stride = if(moving) wave(phase)*7f*scale else 0f
             val bob = if(moving) abs(wave(phase))*1.5f*scale else 0f
             p.color=0x66050810; n.drawOval(x-9f*scale,y-2f,x+9f*scale,y+3f*scale,p)
-            drawPed(n, p, x, y, scale * 1.30f, stride, bob, mood, i, a.dir)
+            drawPed(n, p, x, y, scale * 1.30f, stride, bob + if (reacting) 0.7f else 0f, if (yielding) Mood.WAIT else mood, i, a.dir)
 
         }
         if (near) chase(n,p,t)
@@ -350,7 +389,7 @@ private class StreetFX {
                         stride: Float, bob: Float, mood: Mood, id: Int, dir: Float,
                         animationFrame: Int = 0) {
         people3d.draw(n, x, y, scale, stride, bob, mood == Mood.WALK || mood == Mood.CROSS,
-            mood == Mood.TALK || mood == Mood.PHONE, id, dir, animationFrame)
+            mood == Mood.TALK || mood == Mood.PHONE || mood == Mood.REACT, id, dir, animationFrame)
 
     }
     private fun chase(n: NativeCanvas, p: Paint, t: Double) {
