@@ -166,7 +166,7 @@ class NativeActivity : ComponentActivity() {
                 labelLarge = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
             ), colorScheme = darkColorScheme(primary = Color(0xFFE5B85C), background = Color(0xFF080D17), surface = Color(0xFF111B2A), onSurface = Color(0xFFE6EAF3))) {
                 Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize().imePadding().padding(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = FontFamily.Serif)
                         if (boot) {
                             GoldenBoot { boot = false }
