@@ -100,6 +100,56 @@ class ChatClient {
         }
     }
 
+
+    /** Stream OpenAI-compatible SSE deltas; native Gemini endpoints use the regular request path. */
+    fun stream(endpoint: String, model: String, key: String, turns: List<Turn>, onDelta: (String) -> Unit): String {
+        require(ChatRules.validConfig(endpoint, model)) { "Configure an HTTPS chat endpoint and model." }
+        val url = chatUrl(endpoint)
+        if (url.host.equals("generativelanguage.googleapis.com", true) && url.path.endsWith(":generateContent")) {
+            return send(endpoint, model, key, turns)
+        }
+        val secret = cleanKey(key)
+        require(secret.isNotBlank()) { "No API key saved — add your provider key in SETTINGS" }
+        require(secret.none { it.isWhitespace() || it.isISOControl() }) { "Invalid whitespace in API key; re-enter it in SETTINGS." }
+        val connection = url.openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 7000
+            connection.readTimeout = 45000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.setRequestProperty("Accept", "text/event-stream")
+            val credential = credentialHeader(url.toString(), secret)
+            connection.setRequestProperty(credential.first, credential.second)
+            val messages = JSONArray()
+            ChatRules.bound(turns).forEach { messages.put(JSONObject().put("role", it.role).put("content", it.content)) }
+            val body = JSONObject().put("model", model).put("messages", messages)
+                .put("stream", true).put("max_tokens", 768)
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            if (status == 401) throw AuthRequiredException()
+            if (status == 408 || status == 425 || status == 429 || status == 500 || status == 502 || status == 503 || status == 504) {
+                throw IllegalStateException("The selected AI model is busy. Try again shortly.")
+            }
+            if (status !in 200..299) throw IllegalStateException("HTTP $status: ${errorBody(connection, secret)}")
+            val answer = StringBuilder()
+            connection.inputStream.bufferedReader().useLines { lines ->
+                lines.forEach { line ->
+                    if (!line.startsWith("data:")) return@forEach
+                    val payload = line.substringAfter("data:").trim()
+                    if (payload.isEmpty() || payload == "[DONE]") return@forEach
+                    val json = runCatching { JSONObject(payload) }.getOrNull() ?: return@forEach
+                    val choices = json.optJSONArray("choices") ?: return@forEach
+                    val delta = choices.optJSONObject(0)?.optJSONObject("delta")
+                    val text = delta?.optString("content").orEmpty()
+                    if (text.isNotEmpty()) { answer.append(text); onDelta(text) }
+                }
+            }
+            if (answer.isEmpty()) throw IllegalStateException("The provider returned an empty streamed response.")
+            return answer.toString()
+        } finally { connection.disconnect() }
+    }
+
     private fun sendOnce(endpoint: String, model: String, key: String, turns: List<Turn>): String {
         require(ChatRules.validConfig(endpoint, model)) { "Configure an HTTPS chat endpoint and model." }
         val secret = cleanKey(key)
