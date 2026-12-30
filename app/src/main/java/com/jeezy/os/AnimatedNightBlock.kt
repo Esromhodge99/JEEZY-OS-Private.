@@ -82,6 +82,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             streetMotion.progress = ((cycle % 2.0) / 2.0).toFloat()
             streetMotion.draw(n)
             fx.atmosphere(n,p,cycle)
+            fx.actionEffects(n,p,cycle)
             fx.rain(n,p,cycle)
             fx.screenGrade(n,p,cycle)
             // Spy stays tucked behind the same trash can at the original right edge.
@@ -481,6 +482,50 @@ private class StreetFX {
         }
         p.color=-1
     }
+    // Distant stylized street action: flashes, light streaks and sparks only.
+    // No person is struck; no injury or gore is depicted.
+    fun actionEffects(n: NativeCanvas, p: Paint, t: Double) {
+        val beat = (t % 8.0).toFloat()
+        val flash = when {
+            beat in 1.10f..1.28f -> 1f - (beat - 1.10f) / .18f
+            beat in 4.65f..4.82f -> 1f - (beat - 4.65f) / .17f
+            else -> 0f
+        }
+        if (flash > 0f) {
+            val x = if (beat < 3f) 76f else 454f
+            val y = if (beat < 3f) 229f else 244f
+            p.style = Paint.Style.FILL
+            p.color = (0x55 * flash).toInt().shl(24) or 0x00ff9a42
+            n.drawCircle(x, y, 15f + flash * 10f, p)
+            p.color = (0xff * flash).toInt().shl(24) or 0x00ffd16a
+            n.drawCircle(x, y, 4f + flash * 4f, p)
+            p.color = (0xff * flash).toInt().shl(24) or 0x00fff0bf
+            path.reset()
+            path.moveTo(x, y); path.lineTo(x - 7f, y - 3f); path.lineTo(x - 19f, y - 1f)
+            path.lineTo(x - 6f, y + 3f); path.close()
+            n.drawPath(path, p)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1.4f
+            p.color = (0xaa * flash).toInt().shl(24) or 0x00ffc36d
+            n.drawLine(x + 3f, y, x + (if (x < 200f) 52f else -48f), y + 19f, p)
+            p.style = Paint.Style.FILL
+        }
+        val sparkPhase = (t * 1.7) % 1.0
+        if (sparkPhase < .12) {
+            val x = if ((t.toInt() / 5) % 2 == 0) 105f else 420f
+            val y = 304f
+            val fade = (1f - sparkPhase.toFloat() / .12f).coerceIn(0f, 1f)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1f
+            p.color = (0xcc * fade).toInt().shl(24) or 0x00ffb45e
+            for (i in 0..3) {
+                val dx = (i - 1.5f) * 4f
+                n.drawLine(x, y, x + dx, y - (5f + i % 2 * 4f) * fade, p)
+            }
+            p.style = Paint.Style.FILL
+        }
+    }
+
     fun rain(n: NativeCanvas,p: Paint,t: Double) {
         p.style=Paint.Style.STROKE
         val gust=wave(t*.45)*5f
