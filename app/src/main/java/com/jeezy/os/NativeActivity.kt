@@ -142,31 +142,103 @@ fun GoldenBoot(onSkip: () -> Unit) {
     var elapsed by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         val start = withFrameMillis { it }
-        while (elapsed < 3500L) withFrameMillis { elapsed = it - start }
+        while (elapsed < 4200L) withFrameMillis { elapsed = it - start }
     }
-    val progress = (elapsed / 3500f).coerceIn(0f, 1f)
-    Canvas(Modifier.fillMaxWidth().height(200.dp)) {
+    val progress = (elapsed / 4200f).coerceIn(0f, 1f)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("@eazyjesuz", color = Color(0xFFF1D28D), fontWeight = FontWeight.Black, fontSize = 25.sp,
+            letterSpacing = 2.sp)
+        Text("JEEZY OS  /  ANUNNAKI ARCHIVE", color = Color(0xFFB5C0D0), fontSize = 10.sp,
+            letterSpacing = 2.sp)
+        Canvas(Modifier.fillMaxWidth().height(188.dp)) {
+            drawIntoCanvas { canvas ->
+                val n = canvas.nativeCanvas
+                val side = size.minDimension
+                val left = (size.width - side) / 2
+                val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                n.save()
+                n.translate(left + side / 2, side / 2)
+                p.color = 0x66e5b85c
+                p.style = android.graphics.Paint.Style.STROKE
+                p.strokeWidth = 1.5f
+                n.drawCircle(0f, 0f, side * .46f, p)
+                p.color = 0xffe5b85c.toInt()
+                p.strokeWidth = 2f
+                n.save()
+                n.rotate((elapsed % 6000L) * .06f)
+                n.drawArc(-side*.43f, -side*.43f, side*.43f, side*.43f, 8f, 112f, false, p)
+                n.drawArc(-side*.43f, -side*.43f, side*.43f, side*.43f, 188f, 112f, false, p)
+                n.rotate(18f)
+                mark.renderToCanvas(n, android.graphics.RectF(-side*.39f, -side*.39f, side*.39f, side*.39f))
+                n.restore()
+                // Eye remains fixed in the center while the cross and outer rings rotate.
+                p.style = android.graphics.Paint.Style.FILL
+                p.color = 0xffe9c77c.toInt()
+                n.drawOval(-side*.115f, -side*.065f, side*.115f, side*.065f, p)
+                p.color = 0xff18202a.toInt()
+                n.drawCircle(0f, 0f, side*.038f, p)
+                p.color = 0xffffe8b0.toInt()
+                n.drawCircle(-side*.012f, -side*.014f, side*.012f, p)
+                p.color = 0xffe5b85c.toInt()
+                p.style = android.graphics.Paint.Style.STROKE
+                p.strokeWidth = 1.2f
+                n.drawOval(-side*.14f, -side*.082f, side*.14f, side*.082f, p)
+                n.restore()
+            }
+        }
+        Text("AWAKENING THE NIGHT BLOCK", color = Color(0xFFE5B85C), fontSize = 11.sp,
+            letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+        EnkiLoadingRelief(elapsed)
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(0.82f))
+        Text("INITIALIZING  ·  ${(progress * 100).toInt()}%", color = Color(0xFFB5C0D0), fontSize = 10.sp)
+        if (progress >= 1f) Button(onClick = onSkip) { Text("ENTER JEEZY OS") }
+    }
+}
+
+@Composable
+private fun EnkiLoadingRelief(elapsed: Long) {
+    Canvas(Modifier.fillMaxWidth().height(82.dp)) {
         drawIntoCanvas { canvas ->
             val n = canvas.nativeCanvas
-            val side = size.minDimension
-            val left = (size.width - side) / 2
-            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xffc49b58.toInt()
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 1.8f
+                strokeCap = android.graphics.Paint.Cap.ROUND
+            }
+            val cx = size.width / 2f
+            val base = size.height * .88f
+            val breathe = kotlin.math.sin(elapsed / 280.0).toFloat() * 1.5f
             n.save()
-            n.translate(left + side / 2, side / 2)
-            p.color = 0xffe5b85c.toInt()
-            p.style = android.graphics.Paint.Style.STROKE
-            p.strokeWidth = 2f
-            n.save()
-            n.rotate((elapsed % 6000L) * 0.06f)
-            n.drawArc(-side*.46f, -side*.46f, side*.46f, side*.46f, 0f, 95f, false, p)
-            n.drawArc(-side*.46f, -side*.46f, side*.46f, side*.46f, 180f, 95f, false, p)
-            n.restore()
-            val pulse = 0.82f + 0.025f * kotlin.math.sin(elapsed / 220.0).toFloat()
-            n.scale(pulse, pulse)
-            mark.renderToCanvas(n, android.graphics.RectF(-side/2, -side/2, side/2, side/2))
+            n.translate(cx, base + breathe)
+            // Stylized ancient Mesopotamian relief: horned crown, profile, robe and wings.
+            n.drawOval(-34f, -72f, 34f, -8f, p)
+            n.drawOval(-9f, -69f, 9f, -51f, p)
+            n.drawArc(-11f, -68f, 11f, -45f, 205f, 125f, false, p)
+            n.drawLine(-8f, -53f, 9f, -53f, p)
+            n.drawLine(-7f, -48f, 10f, -42f, p)
+            n.drawLine(10f, -42f, 6f, -34f, p)
+            n.drawLine(6f, -34f, -4f, -32f, p)
+            n.drawLine(-4f, -32f, -8f, -14f, p)
+            n.drawLine(-8f, -14f, 8f, -14f, p)
+            n.drawLine(8f, -14f, 4f, -43f, p)
+            n.drawLine(-5f, -42f, -20f, -27f, p)
+            n.drawLine(-20f, -27f, -17f, -14f, p)
+            n.drawLine(7f, -42f, 21f, -26f, p)
+            n.drawLine(21f, -26f, 17f, -14f, p)
+            // Layered feathered wings.
+            for (i in 0..3) {
+                val y = -45f + i * 7f
+                n.drawLine(-8f, y, -39f, y - 15f + i * 2f, p)
+                n.drawLine(8f, y, 39f, y - 15f + i * 2f, p)
+            }
+            // Animated staff and a subtle floating ankh/cross glint.
+            n.drawLine(25f, -68f, 25f, -9f, p)
+            n.drawOval(20f, -75f, 30f, -65f, p)
+            p.color = 0x88f4d58e.toInt()
+            n.drawCircle(0f, -78f, 2.5f + abs(breathe), p)
             n.restore()
         }
     }
-    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-    Text("Loading Night Block · ${(progress * 100).toInt()}%", color = Color(0xFFE5B85C))
 }
