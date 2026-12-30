@@ -70,12 +70,18 @@ class ChatClient {
     // Retry only transient service unavailability; never retry invalid credentials.
     private class Unavailable : IllegalStateException("Gemini is busy. Try again or select another model in SETTINGS.")
 
-    fun send(endpoint: String, model: String, key: String, turns: List<Turn>): String {
+    fun send(endpoint: String, model: String, key: String, turns: List<Turn>, fallback: String = ""): String {
         for (attempt in 0..2) {
             try {
                 return sendOnce(endpoint, model, key, turns)
             } catch (e: Unavailable) {
-                if (attempt == 2) throw e
+                if (attempt == 2) {
+                    if (fallback.isNotBlank() && fallback != model && URL(endpoint).host.equals("generativelanguage.googleapis.com", true)) {
+                        return try { sendOnce(endpoint.replace("/models/$model:", "/models/$fallback:"), fallback, key, turns) }
+                        catch (busy: Unavailable) { throw busy }
+                    }
+                    throw e
+                }
                 val delay = (500L shl attempt) + kotlin.random.Random.nextLong(0L, 251L)
                 Thread.sleep(delay) // send must run on the existing background worker
             }
