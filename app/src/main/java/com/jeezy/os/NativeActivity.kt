@@ -119,7 +119,7 @@ class NativeActivity : ComponentActivity() {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems) NightBlockScene(state.phase == Phase.RUNNING || assistantSpeaking, spySpeaking && spyTalkEnabled)
+                        } else if (!settings && !systems) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking && spyTalkEnabled)
                         if (!boot) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
                             TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
@@ -257,6 +257,7 @@ class NativeActivity : ComponentActivity() {
                                     } else {
                                         turns = ChatRules.bound(turns + Turn("user", prompt))
                                         prompt = ""
+                                        activeSpeaker = "jeezy"
                                         state = state.start()
                                         val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy, the user's personal Bronx-born street-smart AI character inside JEEZY OS. Keep your voice confident, witty, direct and natural. Remember the conversation context supplied in the messages. Do not claim to perform actions you cannot perform.")) + turns, limit = 19)
                                         val url = endpoint
@@ -293,6 +294,7 @@ class NativeActivity : ComponentActivity() {
                                             listOf(Turn("system", "You are the hidden Spy character in JEEZY OS. Reply in first person, with a distinct witty Bronx street-side personality. Keep answers concise and never claim to be Jeezy.")) +
                                                 ChatRules.bound(turns, limit = 18) + Turn("user", question)
                                         )
+                                        activeSpeaker = "spy"
                                         state = state.start()
                                         val url = endpoint
                                         val selected = model
