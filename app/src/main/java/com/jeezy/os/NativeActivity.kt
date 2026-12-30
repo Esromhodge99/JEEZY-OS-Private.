@@ -317,6 +317,8 @@ class NativeActivity : ComponentActivity() {
             var turns by remember { mutableStateOf(ChatHistoryStore.load(prefs)) }
             SideEffect { ChatHistoryStore.save(prefs, turns) }
             var streamingReply by remember { mutableStateOf("") }
+            val chatScrollState = rememberScrollState()
+            LaunchedEffect(turns.size, streamingReply.length / 80) { chatScrollState.scrollTo(chatScrollState.maxValue) }
             val mainHandler = remember { Handler(Looper.getMainLooper()) }
             var lastQuestion by remember { mutableStateOf("") }
             suspend fun streamReply(url: String, selected: String, token: String, history: List<Turn>, speaker: String): String {
@@ -622,7 +624,7 @@ class NativeActivity : ComponentActivity() {
                             }
                         } else {
                             Column(Modifier.weight(1f).fillMaxWidth()) {
-                              Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                              Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(chatScrollState)) {
                                 turns.forEach { turn ->
                                     val isUser = turn.role == "user"
                                     val isSpy = turn.content.startsWith("SPY:")
@@ -643,7 +645,6 @@ class NativeActivity : ComponentActivity() {
                                 if (streamingReply.isNotBlank()) Surface(Modifier.fillMaxWidth(.92f), color = Color(0xFF172334), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
                                     Column(Modifier.padding(12.dp)) { Text("JEEZY · LIVE", color = Color(0xFFE5B85C), fontSize = 10.sp, fontWeight = FontWeight.Bold); Text(streamingReply, color = Color.White, fontSize = 14.sp) }
                                 }
-                                Text(state.phase.name + if (state.message.isNotEmpty()) ": " + state.message else "", color = Color(0xFFB5C0D0))
                               }
                             }
                             photo?.let { image ->
@@ -681,7 +682,7 @@ class NativeActivity : ComponentActivity() {
                                     else if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) autoVoice = true
                                     else speechPermission.launch(android.Manifest.permission.RECORD_AUDIO)
                                 }) { ToggleDotLabel("AUTO VOICE", autoVoice) }
-                                OutlinedButton(modifier = Modifier.weight(1f).height(40.dp), onClick = {
+                                OutlinedButton(modifier = Modifier.weight(1f).height(40.dp), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp), onClick = {
                                     spyTalkEnabled = !spyTalkEnabled
                                     prefs.edit().putBoolean("spy_talk", spyTalkEnabled).apply()
                                 }) { ToggleDotLabel("SPY", spyTalkEnabled) }
@@ -718,12 +719,7 @@ class NativeActivity : ComponentActivity() {
                                                 streamingReply = ""
                             turns = (turns + Turn("assistant", reply)).takeLast(60)
                                                 state = state.done()
-                                                if (voiceOutputEnabled && ttsReady) {
-                                                    activeSpeaker = "jeezy"
-                                                    offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
-                                                    applyVoicePreset()
-                                                    speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-reply")
-                                                }
+
                                             } catch (e: CancellationException) { throw e }
                                             catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
                                         }
@@ -768,24 +764,13 @@ class NativeActivity : ComponentActivity() {
                                     }
                                 }
                             ) { Text("ASK SPY DIRECTLY") }
-                            // The lower console reflects real session state; it is not a decorative meter.
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = Color(0xFF111B2A),
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF354459))
-                            ) {
-                                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                        Text("BLOCK CONSOLE", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                        Spacer(Modifier.weight(1f))
-                                        Text(if (state.phase == Phase.RUNNING) "THINKING" else if (assistantSpeaking) "SPEAKING" else "STANDBY",
-                                            color = Color(0xFFB5C0D0), fontSize = 10.sp)
-                                    }
-                                    Text("VOICE  " + (if (autoVoice) "ON" else "OFF") + "    /    SPY  " +
-                                        (if (spyTalkEnabled) "ON" else "OFF") + "    /    " + selectedProvider,
-                                        color = Color(0xFFB5C0D0), fontSize = 11.sp)
+                            Surface(Modifier.fillMaxWidth(), color = Color(0xFF111B2A), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF354459))) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Text("BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 9.sp)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(if (state.phase == Phase.RUNNING) "THINKING" else if (assistantSpeaking) "SPEAKING" else "STANDBY", color = Color(0xFFB5C0D0), fontSize = 9.sp)
+                                    Spacer(Modifier.weight(1f))
+                                    Text("VOICE ${if (autoVoice) "ON" else "OFF"}  ·  SPY ${if (spyTalkEnabled) "ON" else "OFF"}  ·  $selectedProvider", color = Color(0xFFB5C0D0), fontSize = 9.sp, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
