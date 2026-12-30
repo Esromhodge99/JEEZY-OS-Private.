@@ -11,7 +11,18 @@
 <radialGradient id="hair"><stop stop-color="#343035"/><stop offset=".65" stop-color="#18171c"/><stop offset="1" stop-color="#08090c"/></radialGradient>
 <pattern id="curls" width="17" height="15" patternUnits="userSpaceOnUse"><path d="M2 9 Q0 2 7 2 Q15 3 12 10 Q8 14 5 9" fill="none" stroke="#51464a" stroke-width="1.5" opacity=".65"/></pattern>
 <g id="handOpen"><path d="M-12 20 L-17 5 -22 -9 Q-22 -15 -17 -13 L-9 -3 -11 -25 Q-10 -31 -5 -27 L0 -9 1 -32 Q4 -37 8 -32 L9 -10 13 -27 Q17 -31 20 -26 L18 -7 23 -17 Q28 -20 29 -14 L25 5 Q22 17 12 23Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-7 4 Q4 -1 14 5 M-4 11 Q6 7 15 11" fill="none" stroke="#4b3029" stroke-width="2"/></g>
-<g id="handMad"><path d="M-15 22 Q-23 15 -22 4 L-20 -5 Q-18 -12 -12 -10 Q-8 -10 -6 -4 L-5 -40 Q-5 -47 1 -47 Q7 -47 7 -40 L8 -9 Q13 -15 18 -10 Q23 -12 26 -6 Q31 -4 29 3 L27 13 Q24 22 13 25Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5" stroke-linejoin="round"/><path d="M-19 -4 Q-12 -10 -6 -3 L2 5 Q6 10 1 13 Q-4 14 -10 8 L-16 4 M9 -8 L10 2 Q14 7 18 3 M19 -6 L20 3 Q24 7 27 3 M-4 -38 Q1 -41 5 -38" fill="none" stroke="#422b25" stroke-width="2" stroke-linecap="round"/></g>
+<g id="handMad">
+  <path d="M-15 22 Q-22 16 -22 5 L-20 -4 Q-18 -12 -12 -10 Q-8 -10 -6 -4
+    L-5 -43 Q-5 -51 1 -52 Q8 -52 8 -43 L9 -7
+    Q12 -15 18 -12 Q23 -12 25 -5 Q31 -4 30 4 L27 14
+    Q24 23 13 26Z"
+    fill="url(#skin)" stroke="#281b1a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M-19 -4 Q-12 -10 -6 -3 L2 5 Q6 10 1 13 Q-4 14 -10 8 L-16 4
+    M9 -7 L11 3 Q14 8 18 4 M20 -5 L21 3 Q24 7 27 3
+    M-3 -40 Q1 -44 5 -40 M-4 -18 Q1 -15 6 -18"
+    fill="none" stroke="#422b25" stroke-width="2" stroke-linecap="round"/>
+  <path d="M-8 -29 L-7 -8 M3 -29 L4 -9" fill="none" stroke="#d49a72" stroke-width="1.1" opacity=".55"/>
+</g>
 <g id="handFist"><path d="M-12 22 L-19 2 Q-21 -8 -14 -10 Q-9 -16 -4 -10 Q2 -17 7 -10 Q14 -15 18 -8 Q25 -8 25 1 L23 12 12 23Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-13 -3 L-4 5 5 5 M-4 -9 L-3 -2 M7 -9 L8 -2 M17 -7 L18 0" fill="none" stroke="#422b25" stroke-width="2"/></g>
 </defs>
 <defs>
