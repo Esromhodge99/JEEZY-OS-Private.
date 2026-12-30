@@ -217,11 +217,17 @@ private class StreetFX {
         for(i in feet.indices) {
             if ((i>=2) != near) continue
             val y=feet[i]; val scale=.55f+(y-260f)*.007f
-            val u=(t*(.035+i*.004)+i*.23)%2.0
-            val q=if(u<1) u else 2-u
-            val eased=(q*q*(3-2*q)).toFloat()
-            val x=12f+eased*500f; val phase=t*7.0+i
-            val bob=abs(wave(phase))*1.5f*scale; val stride=wave(phase)*7f*scale
+            val routeTime = (t + i * 8.3) % 35.0
+            val direction = if (i % 2 == 0) 1f else -1f
+            val progress = when {
+                routeTime < 14.0 -> (routeTime / 14.0).toFloat() * .82f
+                routeTime < 19.0 -> .82f
+                else -> .82f + ((routeTime - 19.0) / 16.0).toFloat() * .18f
+            }
+            val x = if (direction > 0) -18f + progress * 566f else 548f - progress * 566f
+            val idle = routeTime >= 14.0 && routeTime < 19.0
+            val phase=t*(6.0+i*.55)+i
+            val bob=if(idle) 0f else abs(wave(phase))*1.5f*scale; val stride=if(idle) 0f else wave(phase)*7f*scale
             p.color=0x66050810; n.drawOval(x-9f*scale,y-2f,x+9f*scale,y+3f*scale,p)
             p.color=0xff18212d.toInt()
             n.drawRoundRect(x-5f*scale+stride,y-19f*scale,x-1f*scale+stride,y,2f,2f,p)
@@ -234,6 +240,7 @@ private class StreetFX {
             p.color=0xffa4785b.toInt(); n.drawCircle(x,y-41f*scale-bob,6f*scale,p)
             p.color=0xff191b22.toInt(); n.drawArc(x-7f*scale,y-48f*scale-bob,x+7f*scale,y-35f*scale-bob,180f,180f,true,p)
         }
+        if (near) chase(n,p,t)
         val a=(t%42.0).toFloat()-18f
         if(near && a in 0f..2.2f) {
             val wind=if(a<.7f) a/.7f else 0f
@@ -251,6 +258,41 @@ private class StreetFX {
             n.drawLine(x+21f+recoil*9f,y-10f,x+25f+recoil*12f,y,p)
             if(hit>0f) { p.color=0xaaffcf88.toInt(); n.drawCircle(x+13f,y-25f,4f,p) }
             if(recoil>0f) { p.color=0x66c5b6a0; n.drawOval(x+16f,y-4f,x+29f+recoil*8f,y+2f,p) }
+        }
+    }
+    private fun chase(n: NativeCanvas, p: Paint, t: Double) {
+        val q = (t % 70.0 - 32.0).toFloat()
+        if (q < 0f || q >= 8f) return
+        val lead = -30f + q * 77f
+        val y = 319f
+        p.style = Paint.Style.FILL
+        p.color = if (sin(t * 13.0) > 0) 0x44ff3434 else 0x443b75ff
+        n.drawOval(0f, 307f, 90f, 325f, p)
+        for (j in 2 downTo 0) {
+            val x = lead - j * 23f
+            val stride = sin(t * 17.0 + j).toFloat() * 7f
+            val bob = abs(stride) * .25f
+            p.color = 0x770a1017
+            n.drawOval(x-8f,y-2f,x+10f,y+2f,p)
+            p.color = 0xff202b39.toInt()
+            p.strokeWidth = 3f
+            n.drawLine(x,y-14f,x+stride,y,p)
+            n.drawLine(x+2f,y-14f,x-stride,y,p)
+            p.color = if(j==0) 0xff765347.toInt() else 0xff263e59.toInt()
+            n.drawRoundRect(x-4f,y-31f-bob,x+6f,y-13f-bob,3f,3f,p)
+            n.drawLine(x+3f,y-26f-bob,x+9f+stride,y-19f-bob,p)
+            p.color = 0xffb78b6b.toInt()
+            n.drawCircle(x+3f,y-36f-bob,5f,p)
+            if(j>0) {
+                p.color = 0xff24354b.toInt()
+                n.drawRect(x-3f,y-42f-bob,x+9f,y-38f-bob,p)
+            }
+            p.color = 0x55c2b9aa
+            n.drawOval(x-15f,y-2f,x-7f,y+1f,p)
+            if(j==2) {
+                p.color = 0x44fff1b0
+                polygon(n,p,x+9f,y-21f,x+35f,y-7f,x+18f,y-5f)
+            }
         }
     }
     fun traffic(n: NativeCanvas,p: Paint,t: Double,foreground: Boolean) {
