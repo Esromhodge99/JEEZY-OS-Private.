@@ -252,26 +252,60 @@ private class StreetFX {
         }
     }
     fun traffic(n: NativeCanvas,p: Paint,t: Double,foreground: Boolean) {
-        val lane=if(foreground) 1 else 0; val y=lanes[lane]
-        for(i in 0..1) {
-            val bus=i==1; val w=if(bus) 94f else 55f; val h=if(bus) 23f else 13f
-            val x=((t*(if(bus) 24 else 36)+i*277+lane*151)%760).toFloat()-110f
-            n.save(); n.translate(x,y+wave(t*5+i)*.65f)
+        val lane=if(foreground) 1 else 0
+        val y=lanes[lane]
+        // Four vehicle designs, alternating directions in separate lanes.
+        for(i in 0..2) {
+            val kind=(i+lane*2)%4
+            val bus=kind==0; val taxi=kind==1; val police=kind==3
+            val w=if(bus) 94f else 55f
+            val h=if(bus) 23f else 13f
+            val travel=((t*(if(bus) 24 else 34)+i*251+lane*127)%900).toFloat()
+            val x=travel-110f
+            val depthScale=if(foreground) 1f else .88f
+            n.save()
+            n.translate(x,y+wave(t*5+i)*.65f)
+            n.scale(depthScale,depthScale)
             p.style=Paint.Style.FILL
-            p.color=0xff263442.toInt(); n.drawRoundRect(0f,-h,w,0f,4f,4f,p)
-            p.color=0xff536574.toInt()
-            if(bus) { n.drawRect(3f,-h-3f,w-3f,-h,p); n.drawRect(14f,-h-5f,38f,-h-3f,p) }
-            else n.drawRoundRect(11f,-h-7f,39f,-h+2f,4f,4f,p)
-            p.color=0xff172b3b.toInt()
-            if(bus) for(j in 0..6) n.drawRect(5f+j*12f,-h+2f,14f+j*12f,-h+11f,p)
-            else n.drawRoundRect(15f,-h-5f,35f,-h+1f,2f,2f,p)
-            p.color=0xff10151c.toInt()
-            n.drawCircle(10f,0f,4f,p); n.drawCircle(w-10f,0f,4f,p)
-            p.color=0xff71808a.toInt()
-            n.drawCircle(10f,0f,1.7f,p); n.drawCircle(w-10f,0f,1.7f,p)
-            p.color=0xffefbc73.toInt(); n.drawRect(w-3f,-h+3f,w,-h+7f,p)
-            p.color=0xffd74e48.toInt(); n.drawRect(0f,-h+3f,3f,-h+7f,p)
-            p.color=0x22ffe3a0
+            p.color=0x55070910; n.drawOval(-2f,-2f,w+3f,4f,p)
+            p.color=when(kind){0->0xff647c91.toInt();1->0xffdca52e.toInt();3->0xffd2d5d8.toInt();else->0xff514a50.toInt()}
+            n.drawRoundRect(0f,-h,w,0f,4f,4f,p)
+            p.color=0xff252c35.toInt()
+            n.drawRect(1f,-4f,w-1f,-1f,p)
+            if(bus) {
+                p.color=0xff8b9ba7.toInt(); n.drawRect(3f,-h-3f,w-3f,-h,p)
+                n.drawRect(14f,-h-5f,38f,-h-3f,p)
+                p.color=0xff172b3b.toInt()
+                for(j in 0..6) n.drawRect(5f+j*12f,-h+2f,14f+j*12f,-h+11f,p)
+                p.color=0xffe1ad72.toInt(); p.textSize=5f
+                n.drawText("BX  /  CITY",22f,-7f,p)
+            } else {
+                p.color=0xff343c46.toInt(); n.drawRoundRect(11f,-h-7f,39f,-h+2f,4f,4f,p)
+                p.color=0xff182c3c.toInt(); n.drawRoundRect(15f,-h-5f,35f,-h+1f,2f,2f,p)
+                if(taxi) { p.color=0xffffd579.toInt(); n.drawRect(20f,-h-10f,31f,-h-7f,p) }
+                if(police) {
+                    p.color=0xff344d70.toInt(); n.drawRect(1f,-8f,w-1f,-4f,p)
+                    val red=sin(t*13)>0
+                    p.color=if(red) 0xffff4242.toInt() else 0xff613238.toInt()
+                    n.drawRect(19f,-h-9f,25f,-h-7f,p)
+                    p.color=if(!red) 0xff559dff.toInt() else 0xff344a68.toInt()
+                    n.drawRect(25f,-h-9f,31f,-h-7f,p)
+                    p.color=if(red) 0x55ff3838 else 0x55478aff
+                    n.drawOval(4f,-2f,w+8f,5f,p)
+                }
+            }
+            p.color=0xff8c969e.toInt(); n.drawRect(0f,-3f,4f,-1f,p); n.drawRect(w-4f,-3f,w,-1f,p)
+            for(j in 0..1) {
+                val wheel=if(j==0) 10f else w-10f
+                p.color=0xff10151c.toInt(); n.drawCircle(wheel,0f,4f,p)
+                p.color=0xff82909a.toInt(); n.drawCircle(wheel,0f,1.8f,p)
+                p.color=0xff343c44.toInt()
+                val spin=wave(t*18)*1.5f
+                n.drawLine(wheel-spin,-1.4f,wheel+spin,1.4f,p)
+            }
+            p.color=0xffffdc99.toInt(); n.drawRect(w-3f,-h+3f,w,-h+7f,p)
+            p.color=0xffe04c48.toInt(); n.drawRect(0f,-h+3f,3f,-h+7f,p)
+            p.color=0x33ffe3a0
             polygon(n,p,w,-h+3f,w+29f,2f,w+13f,4f,w,-h+7f)
             p.color=-1; pool(n,p,w+5f,3f,22f,4f)
             n.restore()
