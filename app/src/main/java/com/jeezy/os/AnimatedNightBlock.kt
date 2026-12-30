@@ -17,7 +17,7 @@ import kotlin.math.*
 
 /** Cached illustration layers plus lightweight frame-driven scene animation. */
 @Composable
-fun AnimatedNightBlock(talking: Boolean = false, spyTalkEnabled: Boolean = false) {
+fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false) {
     val context = LocalContext.current
     val layers = remember(context) {
         listOf("night_background.svg", "night_body.svg", "night_head.svg",
@@ -90,7 +90,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalkEnabled: Boolean = false
 
             // Spy stays tucked behind the same trash can at the original right edge.
             // The optional speech reaction only lifts his head a few pixels smoothly.
-            if (spyTalkEnabled && talking) drawSpySpeech(n, p, t)
+            if (spyTalking) drawSpySpeech(n, p, t)
 
             p.color = -1
             n.save()
