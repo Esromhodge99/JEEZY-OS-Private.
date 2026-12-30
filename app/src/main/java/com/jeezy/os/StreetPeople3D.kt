@@ -1,0 +1,117 @@
+package com.jeezy.os
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import kotlin.math.*
+
+/** Local articulated 3D figures, projected into the street's fixed camera.
+ * Meshes are generated once; joint transforms and depth sorting animate each figure.
+ */
+internal class StreetPeople3D {
+    private data class V(val x: Float, val y: Float, val z: Float)
+    private data class Face(val a: V, val b: V, val c: V, val d: V, val shade: Float)
+    private data class Poly(val points: FloatArray, val depth: Float, val color: Int)
+    private val sphere = ArrayList<Face>()
+    private val path = Path()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val polys = ArrayList<Poly>(500)
+    private val coats = intArrayOf(0xff304b64.toInt(),0xff7a483b.toInt(),0xff343e48.toInt(),0xff556b55.toInt(),0xff9a773d.toInt(),0xff424359.toInt(),0xff633e48.toInt())
+    private val skins = intArrayOf(0xff81543b.toInt(),0xffb77c55.toInt(),0xff593a2c.toInt(),0xffc48e68.toInt())
+    init {
+        fun v(lat: Float, lon: Float): V = V(cos(lat)*sin(lon), sin(lat), cos(lat)*cos(lon))
+        for (j in 0 until 6) for (i in 0 until 10) {
+            val a = -PI.toFloat()/2 + j*PI.toFloat()/6
+            val b = a + PI.toFloat()/6
+            val u = i*2*PI.toFloat()/10
+            val w = u + 2*PI.toFloat()/10
+            val mid = (u+w)/2
+            val light = (0.68f + .22f*cos(mid-.6f)*cos((a+b)/2) + .13f*sin((a+b)/2)).coerceIn(.4f,1f)
+            sphere.add(Face(v(a,u),v(a,w),v(b,w),v(b,u),light))
+        }
+    }
+    private fun tint(c: Int, light: Float): Int {
+        fun ch(shift: Int) = (((c shr shift) and 255)*light).toInt().coerceIn(0,255)
+        return (255 shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+    }
+    fun draw(canvas: Canvas, x: Float, y: Float, scale: Float, stride: Float, bob: Float,
+             moving: Boolean, talking: Boolean, id: Int, dir: Float, frame: Int) {
+        polys.clear()
+        val unit = 58f*scale/1.85f
+        val yaw = if (dir < 0) -.72f else .72f
+        val cy = cos(yaw); val sy = sin(yaw)
+        val skin = skins[Math.floorMod(id, skins.size)]
+        val coat = coats[Math.floorMod(id, coats.size)]
+        val pants = if (id%2==0) 0xff26323f.toInt() else 0xff353039.toInt()
+        val hair = 0xff201b20.toInt()
+        val shoe = 0xff191c24.toInt()
+        // Coordinates are in metres; z points toward the camera.
+        fun part(cx: Float, h: Float, z: Float, rx: Float, ry: Float, rz: Float, color: Int, tilt: Float = 0f) {
+            val ct=cos(tilt); val st=sin(tilt)
+            fun transform(v: V): V {
+                val xx=v.x*rx
+                val yy=v.y*ry
+                val zz=v.z*rz
+                val py=yy*ct-zz*st
+                val pz=yy*st+zz*ct
+                val lx=cx+xx
+                val lz=z+pz
+                return V(lx*cy+lz*sy,h+py,lz*cy-lx*sy)
+            }
+            for (f in sphere) {
+                val a=transform(f.a); val b=transform(f.b); val c=transform(f.c); val d=transform(f.d)
+                val pts=FloatArray(8)
+                val vs=arrayOf(a,b,c,d)
+                var depth=0f
+                for (i in 0..3) {
+                    val v=vs[i]; depth+=v.z
+                    pts[i*2]=x+v.x*unit
+                    pts[i*2+1]=y-(v.y*0.97f+v.z*.22f)*unit-bob
+                }
+                polys.add(Poly(pts,depth*.25f,tint(color,f.shade)))
+            }
+        }
+        val step = if (moving) (stride/(7f*scale).coerceAtLeast(1f)).coerceIn(-1f,1f) else 0f
+        val lean = if (moving) .07f else 0f
+        // Legs and shoes, articulated independently at hip and knee.
+        for (side in intArrayOf(-1,1)) {
+            val sx=side*.115f
+            val swing=step*side*.20f
+            part(sx,.67f,swing*.5f,.105f,.25f,.11f,pants,swing*1.5f)
+            part(sx,.27f,swing,.083f,.23f,.09f,pants,swing*.7f)
+            part(sx,.075f,swing+.065f,.105f,.075f,.18f,shoe)
+        }
+        part(0f,.91f,0f,.23f,.20f,.15f,pants)
+        part(0f,1.22f,lean,.27f,.35f,.17f,coat)
+        part(0f,1.52f,lean,.105f,.12f,.10f,skin)
+        // Jacket trim and shirt panel.
+        part(0f,1.27f,lean+.155f,.052f,.23f,.024f,0xffb4a798.toInt())
+        for (side in intArrayOf(-1,1)) {
+            val sx=side*.27f
+            val swing=if (moving) -step*side*.18f else 0f
+            val handUp=if (talking && side==1) .15f else 0f
+            part(sx,1.25f,lean+swing,.10f,.23f,.105f,coat,swing*2)
+            part(sx,1.04f+handUp,lean+swing+.035f,.085f,.17f,.085f,coat,swing*2)
+            part(sx,.89f+handUp,lean+swing+.05f,.072f,.09f,.065f,skin)
+        }
+        part(0f,1.70f,lean,.155f,.19f,.145f,skin)
+        part(0f,1.83f,lean-.015f,.17f,.09f,.16f,hair)
+        part(0f,1.69f,lean+.145f,.045f,.045f,.05f,skin)
+        for (side in intArrayOf(-1,1)) {
+            part(side*.067f,1.73f,lean+.129f,.035f,.019f,.018f,hair)
+        }
+        if (id%3==0) {
+            part(0f,1.84f,lean,.18f,.08f,.17f,coat)
+            part(0f,1.81f,lean+.15f,.17f,.018f,.12f,coat)
+        }
+        polys.sortBy { it.depth }
+        paint.style=Paint.Style.FILL
+        for (poly in polys) {
+            val p=poly.points
+            path.reset(); path.moveTo(p[0],p[1])
+            for (i in 1..3) path.lineTo(p[i*2],p[i*2+1])
+            path.close(); paint.color=poly.color
+            canvas.drawPath(path,paint)
+        }
+    }
+}

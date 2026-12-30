@@ -47,60 +47,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
     }
     val brush = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG) }
     val rect = remember { RectF(0f, 0f, 530f, 440f) }
-    // The atlas is bundled locally: no network image loading at runtime.
-    // Crop the two full-body character rows once and reuse the decoded sprites.
-    val npcSprites = remember(context) {
-        val atlasStream = context.assets.open("jeezy_night_npc_atlas(1).webp")
-        val decodedAtlas = try {
-            BitmapFactory.decodeStream(atlasStream)
-        } finally {
-            atlasStream.close()
-        }
-        val atlas = requireNotNull(decodedAtlas) { "Unable to decode bundled NPC sprite atlas" }
-        fun trimmed(x: Int, y: Int, w: Int, h: Int): Bitmap {
-            var left = w
-            var top = h
-            var right = -1
-            var bottom = -1
-            // Scan the source atlas directly: no intermediate cell allocation.
-            val pixels = IntArray(w * h)
-            atlas.getPixels(pixels, 0, w, x, y, w, h)
-            for (py in 0 until h) for (px in 0 until w) {
-                if ((pixels[py * w + px] ushr 24) > 32) {
-                    if (px < left) left = px
-                    if (px > right) right = px
-                    if (py < top) top = py
-                    if (py > bottom) bottom = py
-                }
-            }
-            if (right < left || bottom < top) return Bitmap.createBitmap(atlas, x, y, w, h)
-            val pad = 2
-            val l = (left - pad).coerceAtLeast(0)
-            val t = (top - pad).coerceAtLeast(0)
-            val r = (right + pad + 1).coerceAtMost(w)
-            val b = (bottom + pad + 1).coerceAtMost(h)
-            return Bitmap.createBitmap(atlas, x + l, y + t, r - l, b - t)
-        }
-        buildList<Bitmap> {
-            // Fourteen individual standing characters across the first atlas row.
-            val topSlots = 14
-            val topWidth = atlas.width / topSlots
-            repeat(topSlots) { i ->
-                val x = i * topWidth
-                val w = if (i == topSlots - 1) atlas.width - x else topWidth
-                add(trimmed(x, 0, w, 318))
-            }
-            // Ten action poses in the second row are used by the running chase group.
-            val runSlots = 10
-            val runWidth = atlas.width / runSlots
-            repeat(runSlots) { i ->
-                val x = i * runWidth
-                val w = if (i == runSlots - 1) atlas.width - x else runWidth
-                add(trimmed(x, 318, w, 210))
-            }
-        }.also { atlas.recycle() }
-    }
-    val fx = remember(npcSprites) { StreetFX(npcSprites) }
+    val fx = remember { StreetFX() }
     val district = remember { DistrictArt() }
     val reactionPath = remember { android.graphics.Path() }
     var elapsed by remember { mutableLongStateOf(0L) }
@@ -244,7 +191,8 @@ private fun drawReaction(n: NativeCanvas, p: Paint, reaction: String, smile: and
 
 /** Scene coordinates: far sidewalk y=257..268; road lanes y=278,295;
  * near sidewalk y=308..324. Coordinates are in the shared 530x440 viewport. */
-private class StreetFX(private val npcSprites: List<Bitmap>) {
+private class StreetFX {
+    private val people3d = StreetPeople3D()
     private val path = android.graphics.Path()
     private val glow = android.graphics.RadialGradient(0f,0f,1f,0x99ffd18a.toInt(),0x00ffd18a,android.graphics.Shader.TileMode.CLAMP)
     private val matrix = android.graphics.Matrix()
@@ -383,29 +331,9 @@ private class StreetFX(private val npcSprites: List<Bitmap>) {
     private fun drawPed(n: NativeCanvas, p: Paint, x: Float, y: Float, scale: Float,
                         stride: Float, bob: Float, mood: Mood, id: Int, dir: Float,
                         animationFrame: Int = 0) {
-        if (npcSprites.isEmpty()) return
-        val spriteIndex = if (mood == Mood.CROSS && (id == 0 || id == 7))
-            14 + Math.floorMod(animationFrame, 10)
-        else Math.floorMod(id, 14)
-        val sprite = npcSprites.getOrElse(spriteIndex) { npcSprites[0] }
-        // Full-body, hand-illustrated atlas characters replace the old stick-like
-        // procedural pedestrians. Stride/bob still drives the existing street loop.
-        val height = 58f * scale
-        val width = height * sprite.width.toFloat() / sprite.height.toFloat()
-        val sway = stride * .18f
-        val lean = if (mood == Mood.WALK || mood == Mood.CROSS) stride * .30f else 0f
-        val gaitBob = if (mood == Mood.WALK || mood == Mood.CROSS) abs(stride) * .18f else 0f
-        p.style = Paint.Style.FILL
-        p.color = -1
-        p.alpha = 255
-        p.isFilterBitmap = true
-        n.save()
-        n.translate(x + sway, y - bob - gaitBob)
-        n.rotate(lean, 0f, -height * .52f)
-        n.scale(dir, 1f)
-        val dst = RectF(-width * .5f, -height, width * .5f, 0f)
-        n.drawBitmap(sprite, null, dst, p)
-        n.restore()
+        people3d.draw(n, x, y, scale, stride, bob, mood == Mood.WALK || mood == Mood.CROSS,
+            mood == Mood.TALK || mood == Mood.PHONE, id, dir, animationFrame)
+
     }
     private fun chase(n: NativeCanvas, p: Paint, t: Double) {
         val q = (t % 70.0 - 32.0).toFloat()
