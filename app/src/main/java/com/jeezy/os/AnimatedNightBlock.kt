@@ -60,7 +60,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
     }
     val crowdDirector = remember { CrowdDirector() }
     var crowdPulse by remember { mutableStateOf("IDLE") }
-    LaunchedEffect(sceneEvent, crowdLoudness) {
+    LaunchedEffect(Unit) {
         // Hearing, suspicion and peer-alert updates are capped at 12.5 Hz.
         while (true) {
             crowdPulse = crowdDirector.tick(sceneEvent, crowdLoudness)
@@ -314,8 +314,7 @@ private class StreetFX {
         traffic(n,p,t,false)
         traffic(n,p,t,true)
         people(n,p,t,true,cap,event)
-        if (!reducedMotion && (loudness >= .16f || event == "SCREAM")) drawHearingBillboards(n,p,t,cap,loudness,event,reducedMotion)
-        else if (reducedMotion && (loudness >= .16f || event == "SCREAM")) drawHearingBillboards(n,p,t,cap,loudness,event,true)
+        if (loudness >= .16f || event == "SCREAM") drawHearingBillboards(n,p,t,cap,loudness,event,reducedMotion)
     }
     private enum class Mood { WALK, DELI, WAIT, CROSS, TALK, PHONE, REACT }
     private data class Ped(val x: Float, val y: Float, val dir: Float, val mood: Mood, val phase: Double, val visible: Boolean = true)
@@ -434,7 +433,7 @@ private class StreetFX {
             var a = pedestrian(i,t)
             if (!a.visible || ((a.y >= 300f) != near) || a.x < -24f || a.x > 554f) continue
             val role = when (i) { 0, 1 -> "STOOP / DELI WATCHER"; 2 -> "LOOKOUT"; else -> "WALKER" }
-            val eventReact = event in setOf("THINKING","VOICE","SPY","ERROR","SCREAM","LOUD","DUCK","SCATTER","INVESTIGATE","CONFRONT")
+            val eventReact = event == "THINKING" || event == "VOICE" || event == "SPY" || event == "ERROR" || event == "SCREAM" || event == "LOUD" || event == "DUCK" || event == "SCATTER" || event == "INVESTIGATE" || event == "CONFRONT"
             val reactWindow = eventReact && (t * 12.5 % 2.4) < 1.15
             val reacting = ((t % 70.0 in 32.0..40.0) || reactWindow) && a.x in 35f..495f
             val mood = if (reacting) Mood.REACT else if (event == "VOICE" && role == "LOOKOUT") Mood.TALK else a.mood
@@ -466,7 +465,7 @@ private class StreetFX {
             val stride = if(moving) wave(phase)*7f*scale else 0f
             val bob = if(moving) abs(wave(phase))*1.5f*scale else 0f
             p.color=0x66050810; n.drawOval(x-9f*scale,y-2f,x+9f*scale,y+3f*scale,p)
-            drawPed(n, p, x, y, scale * 1.30f, stride, bob + if (reacting) 0.7f else 0f, if (yielding) Mood.WAIT else mood, i, a.dir)
+            drawPed(n, p, x, y, scale * 1.30f, stride, bob + if (reacting) 0.7f else 0f, if (yielding) Mood.WAIT else mood, i, a.dir, (t * 16.0).toInt())
 
         }
         if (near) chase(n,p,t)
