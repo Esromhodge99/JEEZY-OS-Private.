@@ -63,6 +63,11 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             val scaleY = size.height / 440f
             val t = elapsed / 1000.0
             val p = brush
+            // Paint is shared by scene layers; reset state before compositing each frame.
+            p.reset()
+            p.isAntiAlias = true
+            p.isFilterBitmap = true
+            p.color = -1
             n.save()
             n.scale(scaleX, scaleY)
             n.clipRect(rect)
@@ -87,6 +92,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             n.translate(0f, -spyLift)
             n.drawBitmap(layers[5], null, rect, p)
             // Keep the original face intact while the spy lifts to speak.
+            if (spyTalking) drawSpySpeech(n, p, t)
             n.restore()
             p.color = -1
             n.drawBitmap(layers[6], null, rect, p)
