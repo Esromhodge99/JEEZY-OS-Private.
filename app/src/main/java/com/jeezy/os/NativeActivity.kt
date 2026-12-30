@@ -57,6 +57,16 @@ class NativeActivity : ComponentActivity() {
             }
             val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap -> photo = bitmap }
             var state by remember { mutableStateOf(ChatState()) }
+            var requestStartedAt by remember { mutableLongStateOf(0L) }
+            var telemetryNow by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
+            LaunchedEffect(state.phase) {
+                if (state.phase == Phase.RUNNING) {
+                    while (true) {
+                        telemetryNow = android.os.SystemClock.elapsedRealtime()
+                        delay(200)
+                    }
+                } else telemetryNow = android.os.SystemClock.elapsedRealtime()
+            }
             var videoChat by remember { mutableStateOf(false) }
             var facePresent by remember { mutableStateOf(false) }
             var autoVoice by remember { mutableStateOf(false) }
@@ -187,7 +197,7 @@ class NativeActivity : ComponentActivity() {
                 labelLarge = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
             ), colorScheme = darkColorScheme(primary = Color(0xFFE5B85C), background = Color(0xFF080D17), surface = Color(0xFF111B2A), onSurface = Color(0xFFE6EAF3))) {
                 Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = FontFamily.Serif)
                         if (boot) {
                             GoldenBoot { boot = false }
@@ -381,25 +391,63 @@ class NativeActivity : ComponentActivity() {
                                 Image(image.asImageBitmap(), "Camera snapshot", Modifier.height(90.dp))
                                 TextButton(onClick = { photo = null }) { Text("Clear snapshot") }
                             }
+                            val elapsedSeconds = if (state.phase == Phase.RUNNING && requestStartedAt > 0L)
+                                ((telemetryNow - requestStartedAt).coerceAtLeast(0L) / 1000L) else 0L
+                            val lastReplyPreview = turns.lastOrNull { it.role == "assistant" }?.content
+                                ?.replace("\n", " ")?.take(118) ?: "No response yet"
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = Color(0xFF101B29),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF34475D))
+                            ) {
+                                Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        Text("SESSION TELEMETRY", color = Color(0xFFE5B85C), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                        Spacer(Modifier.weight(1f))
+                                        Text(if (state.phase == Phase.RUNNING) "%02d:%02d".format(elapsedSeconds / 60, elapsedSeconds % 60) else state.phase.name,
+                                            color = if (state.phase == Phase.RUNNING) Color(0xFF8FD6A8) else Color(0xFFB5C0D0), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        Text(if (fallbackModel.isNotBlank()) "BACKUP MODEL READY" else "NO BACKUP MODEL",
+                                            color = if (fallbackModel.isNotBlank()) Color(0xFF9EC9F1) else Color(0xFF9AA7B8), fontSize = 10.sp)
+                                        Spacer(Modifier.weight(1f))
+                                        Text(if (state.phase == Phase.ERROR) "RETRY NEEDED" else if (state.phase == Phase.RUNNING) "WAITING FOR RESPONSE" else "LINK IDLE",
+                                            color = if (state.phase == Phase.ERROR) Color(0xFFE6A06A) else Color(0xFF9AA7B8), fontSize = 10.sp)
+                                    }
+                                    Text("LATEST  $lastReplyPreview", color = Color(0xFFCAD3DF), fontSize = 11.sp, maxLines = 1)
+                                    if (state.message.isNotBlank()) Text(state.message.take(110), color = Color(0xFFE6A06A), fontSize = 10.sp, maxLines = 1)
+                                }
+                            }
                             OutlinedTextField(value = prompt, onValueChange = { prompt = it }, label = { Text("Talk to Jeezy") }, modifier = Modifier.fillMaxWidth(),
                                 minLines = 2, maxLines = 4,
                                 textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
                                 colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                                     cursorColor = Color(0xFFFFD477), focusedContainerColor = Color(0xFF111B2A),
                                     unfocusedContainerColor = Color(0xFF111B2A), focusedLabelColor = Color(0xFFFFD477), unfocusedLabelColor = Color(0xFFB5C0D0)))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 OutlinedButton(onClick = {
                                     if (autoVoice) autoVoice = false
                                     else if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) autoVoice = true
                                     else speechPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                                }) { Text(if (autoVoice) "AUTO: ON" else "AUTO VOICE") }
+                                }) { ToggleDotLabel("AUTO VOICE", autoVoice) }
+                                OutlinedButton(onClick = {
+                                    spyTalkEnabled = !spyTalkEnabled
+                                    prefs.edit().putBoolean("spy_talk", spyTalkEnabled).apply()
+                                }) { ToggleDotLabel("SPY", spyTalkEnabled) }
                                 OutlinedButton(onClick = {
                                     if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) videoChat = true
                                     else cameraPermission.launch(android.Manifest.permission.CAMERA)
                                 }) { Text("VIDEO CHAT") }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(enabled = state.phase != Phase.RUNNING && prompt.isNotBlank(), onClick = {
+                                Button(
+                                    enabled = state.phase != Phase.RUNNING && prompt.isNotBlank(),
+                                    colors = ButtonDefaults.buttonColors(
+                                        disabledContainerColor = Color(0xFF26303D),
+                                        disabledContentColor = Color(0xFF778596)
+                                    ),
+                                    onClick = {
                                     if (!ChatRules.validConfig(endpoint, model)) {
                                         settings = true
                                     } else {
@@ -407,6 +455,7 @@ class NativeActivity : ComponentActivity() {
                                         prompt = ""
                                         activeSpeaker = "jeezy"
                                         state = state.start()
+                                        requestStartedAt = android.os.SystemClock.elapsedRealtime()
                                         val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy, the user's personal Bronx-born street-smart AI character inside JEEZY OS. Keep your voice confident, witty, direct and natural. Remember the conversation context supplied in the messages. Do not claim to perform actions you cannot perform.")) + turns, limit = 19)
                                         val url = endpoint
                                         val selected = model
@@ -428,7 +477,12 @@ class NativeActivity : ComponentActivity() {
                                         }
                                     }
                                 }) { Text("Send") }
-                                Button(enabled = state.phase == Phase.RUNNING, onClick = { state = state.cancel(); request?.cancel() }) { Text("Cancel") }
+                                OutlinedButton(
+                                    enabled = state.phase == Phase.RUNNING,
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFCFD7E2), disabledContentColor = Color(0xFF687587)),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF607086)),
+                                    onClick = { state = state.cancel(); request?.cancel() }
+                                ) { Text("CANCEL") }
                             }
                             Button(
                                 enabled = state.phase != Phase.RUNNING && prompt.isNotBlank(),
@@ -445,6 +499,7 @@ class NativeActivity : ComponentActivity() {
                                         )
                                         activeSpeaker = "spy"
                                         state = state.start()
+                                        requestStartedAt = android.os.SystemClock.elapsedRealtime()
                                         val url = endpoint
                                         val selected = model
                                         val token = key
@@ -491,6 +546,16 @@ class NativeActivity : ComponentActivity() {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ToggleDotLabel(label: String, enabled: Boolean) {
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Canvas(Modifier.size(7.dp)) {
+            drawCircle(if (enabled) Color(0xFF70D69A) else Color(0xFF778392))
+        }
+        Text("$label  ${if (enabled) "ON" else "OFF"}")
     }
 }
 
