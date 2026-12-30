@@ -385,6 +385,19 @@ private class DistrictArt {
         n.drawRect(x+w*.65f,top-18f,x+w*.86f,top-4f,p)
     }
     fun draw(n: NativeCanvas,p: Paint,t: Double) {
+
+        p.style=Paint.Style.FILL
+        p.color=0xff111e35.toInt(); n.drawRect(0f,0f,530f,105f,p)
+        halo(n,p,170f,55f,47f,39f)
+        p.color=0xffc8d6df.toInt(); n.drawCircle(170f,55f,17f,p)
+        p.color=0x553a4d63
+        for(i in 0..5) n.drawOval(15f+i*85f,18f+(i%3)*12f,140f+i*85f,26f+(i%3)*12f,p)
+        for(i in 0..13) {
+            val x=i*39f; val top=76f+(i%4)*8f
+            p.color=0xff202b3a.toInt(); n.drawRect(x,top,x+34f,147f,p)
+            p.color=0xff92764f.toInt()
+            for(j in 0..2) n.drawRect(x+5f+j*9f,top+8f,x+8f+j*9f,top+11f,p)
+        }
         // Edge facades leave the center skyline, original portrait and scene visible.
         building(n,p,0f,105f,77f,246f,t)
         building(n,p,447f,91f,83f,251f,t)
@@ -406,6 +419,15 @@ private class DistrictArt {
         n.drawLine(332f,82f,530f,112f,p); n.drawLine(338f,87f,530f,117f,p)
         n.drawLine(427f,97f,423f,110f,p); n.drawLine(427f,97f,435f,111f,p)
         n.drawRoundRect(416f,109f,428f,114f,2f,2f,p); n.drawRoundRect(432f,110f,444f,115f,2f,2f,p)
+
+        p.style=Paint.Style.FILL
+        p.color=0xff303b46.toInt(); n.drawRect(0f,270f,530f,307f,p)
+        p.color=0xffb39a60.toInt()
+        for(i in 0..9) n.drawRect(i*53f,286f,i*53f+25f,287.5f,p)
+        p.color=0xff89949e.toInt()
+        for(i in 0..6) n.drawRect(205f+i*13f,301f,212f+i*13f,307f,p)
+        p.color=0xff4a4a4f.toInt(); n.drawRect(0f,308f,530f,324f,p)
+        p.color=0xff69717a.toInt(); n.drawLine(0f,308f,530f,308f,p)
         // Curb barrel and fire; rising embers.
         p.color=0xff34343a.toInt(); n.drawRoundRect(503f,289f,522f,310f,3f,3f,p)
         p.color=0xff5e4c42.toInt(); n.drawLine(504f,295f,521f,295f,p); n.drawLine(504f,304f,521f,304f,p)
