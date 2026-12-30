@@ -118,6 +118,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
                 "curious" -> 2.8f
                 "serious" -> -1.5f
                 "warm" -> 1.8f
+                "attentive" -> 0.8f
                 else -> 0f
             }
             n.rotate((sin(t * 0.8) * 1.4).toFloat() + reactionTilt, 265f, 325f)
@@ -277,9 +278,16 @@ private fun drawReaction(n: NativeCanvas, p: Paint, reaction: String) {
     p.strokeCap = Paint.Cap.ROUND
     p.strokeWidth = 2.4f
     p.color = 0xff30201c.toInt()
-    val lift = if (reaction == "curious") 3f else 0f
-    n.drawLine(200f, 185f - lift, 226f, 190f - lift, p)
-    n.drawLine(277f, 190f, 302f, 185f, p)
+    val lift = if (reaction == "curious") 5f else if (reaction == "attentive") 2f else 0f
+    val brow = when (reaction) { "serious" -> 6f; "warm" -> -2f; else -> 0f }
+    n.drawLine(200f, 185f - lift, 226f, 190f - lift + brow, p)
+    n.drawLine(277f, 190f + brow, 302f, 185f - lift, p)
+    if (reaction == "curious" || reaction == "attentive") {
+        p.strokeWidth = 1.5f
+        n.drawArc(204f, 195f, 230f, 210f, 200f, 130f, false, p)
+        n.drawArc(274f, 195f, 300f, 210f, 200f, 130f, false, p)
+    }
+    if (reaction == "serious") n.drawLine(233f, 280f, 292f, 280f, p)
     if (reaction == "warm") {
         val smile = android.graphics.Path().apply {
             moveTo(226f, 278f); quadTo(265f, 291f, 304f, 278f)
