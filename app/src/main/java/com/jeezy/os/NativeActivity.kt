@@ -75,22 +75,40 @@ class NativeActivity : ComponentActivity() {
             var ttsReady by remember { mutableStateOf(false) }
             var offlineVoices by remember { mutableStateOf(emptyList<android.speech.tts.Voice>()) }
             var selectedVoice by remember { mutableStateOf(prefs.getString("tts_voice", "") ?: "") }
+            var selectedSpyVoice by remember { mutableStateOf(prefs.getString("spy_tts_voice", "") ?: "") }
+            var activeSpeaker by remember { mutableStateOf("jeezy") }
+            var spySpeaking by remember { mutableStateOf(false) }
             var assistantSpeaking by remember { mutableStateOf(false) }
             val speech = remember(this) { TextToSpeech(this) { status ->
                 ttsReady = status == TextToSpeech.SUCCESS
             } }
             DisposableEffect(speech) { onDispose { speech.stop(); speech.shutdown() } }
-            LaunchedEffect(ttsReady, selectedVoice) {
+            LaunchedEffect(ttsReady, selectedVoice, selectedSpyVoice) {
                 if (ttsReady) {
                     val available = speech.voices?.filter { !it.isNetworkConnectionRequired } ?: emptyList()
                     offlineVoices = available.sortedBy { it.name }
                     val chosen = available.firstOrNull { it.name == selectedVoice } ?: available.firstOrNull()
                     if (chosen != null) { speech.voice = chosen; selectedVoice = chosen.name }
+                    val spyChoice = available.firstOrNull { it.name == selectedSpyVoice }
+                        ?: available.firstOrNull { it.name != selectedVoice }
+                        ?: available.firstOrNull()
+                    if (spyChoice != null && selectedSpyVoice.isBlank()) selectedSpyVoice = spyChoice.name
                     speech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) { assistantSpeaking = true }
-                        override fun onDone(utteranceId: String?) { assistantSpeaking = false }
+                        override fun onStart(utteranceId: String?) {
+                            assistantSpeaking = true
+                            spySpeaking = activeSpeaker == "spy"
+                        }
+                        override fun onDone(utteranceId: String?) {
+                            assistantSpeaking = false
+                            spySpeaking = false
+                            activeSpeaker = "jeezy"
+                        }
                         @Deprecated("Deprecated in Java")
-                        override fun onError(utteranceId: String?) { assistantSpeaking = false }
+                        override fun onError(utteranceId: String?) {
+                            assistantSpeaking = false
+                            spySpeaking = false
+                            activeSpeaker = "jeezy"
+                        }
                     })
                 }
             }
@@ -101,7 +119,7 @@ class NativeActivity : ComponentActivity() {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems && !voiceStudio) NightBlockScene(state.phase == Phase.RUNNING || assistantSpeaking, spyTalkEnabled)
+                        } else if (!settings && !systems && !voiceStudio) NightBlockScene(state.phase == Phase.RUNNING || assistantSpeaking, spySpeaking && spyTalkEnabled)
                         if (!boot) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
                             TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
@@ -119,6 +137,7 @@ class NativeActivity : ComponentActivity() {
                                 Text("ON-DEVICE VOICES", color = Color.White, fontWeight = FontWeight.Bold)
                                 Text("Only installed voices reporting no network requirement are shown. Available voice packs are managed by the installed Android speech engine; no ElevenLabs connection is used.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
                                 if (offlineVoices.isEmpty()) Text(if (ttsReady) "No offline voices are installed on this device." else "Checking installed speech engines…", color = Color(0xFFE5B85C))
+                                Text("JEEZY CHARACTER VOICE", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 offlineVoices.forEach { voice ->
                                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                         RadioButton(selected = selectedVoice == voice.name, onClick = {
@@ -132,6 +151,16 @@ class NativeActivity : ComponentActivity() {
                                         }
                                     }
                                 }
+                                Text("SPY CHARACTER VOICE", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                offlineVoices.forEach { voice ->
+                                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        RadioButton(selected = selectedSpyVoice == voice.name, onClick = {
+                                            selectedSpyVoice = voice.name
+                                            prefs.edit().putString("spy_tts_voice", voice.name).apply()
+                                        })
+                                        Text(voice.name, color = Color.White, fontSize = 13.sp)
+                                    }
+                                }
                                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                     Checkbox(checked = voiceOutputEnabled, onCheckedChange = { voiceOutputEnabled = it; prefs.edit().putBoolean("voice_output", it).apply() })
                                     Text("Speak Jeezy's replies aloud", color = Color.White)
@@ -140,7 +169,16 @@ class NativeActivity : ComponentActivity() {
                                     Checkbox(checked = spyTalkEnabled, onCheckedChange = { spyTalkEnabled = it; prefs.edit().putBoolean("spy_talk", it).apply() })
                                     Text("Enable Spy's jump-and-talk animation", color = Color.White)
                                 }
-                                Button(onClick = { speech.speak("Jeezy voice test. What's good?", TextToSpeech.QUEUE_FLUSH, null, "jeezy-test") }, enabled = ttsReady) { Text("TEST SELECTED VOICE") }
+                                Button(onClick = {
+                                    activeSpeaker = "jeezy"
+                                    speech.voice = offlineVoices.firstOrNull { it.name == selectedVoice }
+                                    speech.speak("Jeezy voice test. What's good?", TextToSpeech.QUEUE_FLUSH, null, "jeezy-test")
+                                }, enabled = ttsReady) { Text("TEST JEEZY VOICE") }
+                                Button(onClick = {
+                                    activeSpeaker = "spy"
+                                    speech.voice = offlineVoices.firstOrNull { it.name == selectedSpyVoice }
+                                    speech.speak("I'm right here. I been watching the whole block.", TextToSpeech.QUEUE_FLUSH, null, "spy-test")
+                                }, enabled = ttsReady && spyTalkEnabled) { Text("TEST SPY VOICE + ANIMATION") }
                             }
                         } else if (settings) {
                             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -230,7 +268,11 @@ class NativeActivity : ComponentActivity() {
                                                 ensureActive()
                                                 turns = ChatRules.bound(turns + Turn("assistant", reply))
                                                 state = state.done()
-                                                if (voiceOutputEnabled && ttsReady) speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-reply")
+                                                if (voiceOutputEnabled && ttsReady) {
+                                                    activeSpeaker = "jeezy"
+                                                    speech.voice = offlineVoices.firstOrNull { it.name == selectedVoice }
+                                                    speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-reply")
+                                                }
                                             } catch (e: CancellationException) { throw e }
                                             catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
                                         }
