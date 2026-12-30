@@ -29,6 +29,6 @@
 <g class="left"><g class="eye"><path d="M55 91 Q78 79 107 98 L105 108 Q80 117 60 104Z" fill="#2c201f"/><path d="M61 99 Q81 91 103 102 Q83 111 65 105Z" fill="#c2a79a"/><circle class="iris" cx="83" cy="101" r="7"/><circle class="pupil" cx="83" cy="101" r="3"/></g><path class="brow" d="M54 81 Q76 72 108 91"/></g>
 <g class="right"><g class="eye"><path d="M185 91 Q162 79 133 98 L135 108 Q160 117 180 104Z" fill="#2c201f"/><path d="M179 99 Q159 91 137 102 Q157 111 175 105Z" fill="#c2a79a"/><circle class="iris" cx="157" cy="101" r="7"/><circle class="pupil" cx="157" cy="101" r="3"/></g><path class="brow" d="M186 81 Q164 72 132 91"/></g>
 <path d="M116 97 L108 132 Q100 142 108 147 Q120 152 132 147 Q140 142 132 132 L124 97" fill="#855740" stroke="#513329" stroke-width="2"/><path d="M106 145 Q111 139 116 145 M124 145 Q129 139 134 145" fill="none" stroke="#2c1c1b" stroke-width="3"/>
-<g><path d="M81 173 Q120 159 159 173 Q146 209 120 210 Q94 209 81 173Z" fill="#321b20"/><path d="M91 173 Q120 169 149 173 L143 180 Q120 184 97 180Z" fill="#e8d5be"/></g>
+<g class="mouth"><path d="M81 173 Q120 159 159 173 Q146 209 120 210 Q94 209 81 173Z" fill="#8f4148" stroke="#4a2025" stroke-width="2.5"/><path d="M91 173 Q120 169 149 173 L143 181 Q120 185 97 181Z" fill="#d6a83f" stroke="#ffe5a0" stroke-width="1.8"/><path d="M104 172v9m12-10v11m12-11v11m12-10v9" stroke="#8a5d1d" stroke-width="1"/></g>
 <path d="M94 205 Q120 214 146 205" fill="none" stroke="#211919" stroke-width="3" opacity=".7"/>
 </g></svg>
