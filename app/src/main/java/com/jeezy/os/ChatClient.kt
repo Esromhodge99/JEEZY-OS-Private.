@@ -67,7 +67,23 @@ class ChatClient {
         }
     }
 
+    // Retry only transient service unavailability; never retry invalid credentials.
+    private class Unavailable : IllegalStateException("Gemini is busy. Try again or select another model in SETTINGS.")
+
     fun send(endpoint: String, model: String, key: String, turns: List<Turn>): String {
+        for (attempt in 0..2) {
+            try {
+                return sendOnce(endpoint, model, key, turns)
+            } catch (e: Unavailable) {
+                if (attempt == 2) throw e
+                val delay = (500L shl attempt) + kotlin.random.Random.nextLong(0L, 251L)
+                Thread.sleep(delay) // send must run on the existing background worker
+            }
+        }
+        throw Unavailable()
+    }
+
+    private fun sendOnce(endpoint: String, model: String, key: String, turns: List<Turn>): String {
         require(ChatRules.validConfig(endpoint, model)) { "Configure an HTTPS chat endpoint and model." }
         val secret = cleanKey(key)
         require(secret.isNotBlank()) { "No API key saved — add your Gemini key in SETTINGS" }
@@ -106,6 +122,7 @@ class ChatClient {
             }
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
+            if (status == 503) throw Unavailable()
             if (status !in 200..299) throw IllegalStateException("HTTP $status: ${errorBody(connection, secret)}")
             val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
             if (nativeGemini) {
