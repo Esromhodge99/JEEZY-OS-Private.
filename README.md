@@ -17,16 +17,22 @@ The `jeezy-compose-build` branch runs lint, JVM unit tests, and Debug APK assemb
 - AI chat: native HTTPS client with an OpenAI-compatible chat-completions endpoint.
 - Speech input: Android speech recognition intent; availability depends on the device's installed speech service.
 - Camera: Android camera preview capture flow.
-- Settings: endpoint and model are stored in app preferences; the API key field is session-only.
+- Provider settings: OpenAI, Gemini, and Grok presets; account model discovery where supported; custom OpenAI-compatible LLM endpoint.
+- API keys: encrypted with an AES-GCM key held in Android Keystore; ciphertext and IV are stored in private app preferences.
+- Voice Studio: separate Jeezy and Spy voice selections from installed Android TTS voices that declare no network requirement; optional Spy speech animation.
 - Original HTML: retained at repository root for reference, not packaged or executed by the app.
 
 ## Privacy and limits
 - Cleartext traffic is disabled; the native AI client requires HTTPS.
 - The app requests Internet, microphone, and optional camera permissions.
-- Endpoint/model preferences are stored locally. The API key currently remains in memory for the app session and is not persisted.
+- Endpoint/model preferences are stored locally. API keys are encrypted using Android Keystore AES-GCM. If the Keystore key becomes unavailable (for example after device credential/key reset), the app safely requests the key again.
 - Cloud AI providers receive the prompt history sent to their endpoint. Use a trusted local HTTPS endpoint for local-network inference.
 - Android speech recognition behavior and availability depend on the device's installed speech service and its own privacy/network configuration.
 - This is a personal debug build workflow, not a signed production release. Release signing and real-device acceptance testing remain separate release gates.
 
+## Voice implementation scope
+
+The current Voice Studio uses installed Android speech engines and filters for voices that report no network requirement. It does not yet bundle or download standalone voice-model packages into the app's private storage, and it does not clone/import a voice from an audio sample. Microphone transcription uses the device's installed Android speech-recognition service; offline recognition depends on that service and its installed language packs.
+
 ## Current implementation scope
-The 30 systems are represented in the native workspace hub. Each workspace currently supports local notes and sending a task to Jeezy; the hub does not imply that every legacy HTML subsystem has already been ported into a fully independent native feature. The native migration should be completed system-by-system with regression tests before production release.
+The 30 systems are represented in the native workspace hub. Each workspace currently supports local notes and sending a task to Jeezy; the hub does not imply that every legacy HTML subsystem has already been ported into a fully independent native feature. The night scene includes looping pedestrians, traffic, rain, a moving UFO, Jeezy's facial animation, and the optional Spy speech reaction. The Enki-style boot relief is a stylized original line-art motif rather than a scanned historical artifact. The native migration should be completed system-by-system with regression tests before production release.
