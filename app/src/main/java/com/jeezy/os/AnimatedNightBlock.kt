@@ -405,6 +405,19 @@ private class StreetFX {
         limb(11f+swing,-26f,10f+swing,-19f-gesture,4.3f,coat)
         p.color=skin; n.drawOval(8f+swing,-21f-gesture,13f+swing,-16f-gesture,p)
         if(mood==Mood.PHONE) { p.color=ink; n.drawRoundRect(8f+swing,-28f,12f+swing,-20f,1f,1f,p) }
+        // Inked folds, rim light and garment stitching.
+        line(-7f,-32f,-5f,-29f,1.1f,0xff81909a.toInt())
+        line(-6f,-24f,-3f,-23f,1f,shade)
+        line(4f,-31f,6f,-28f,1f,shade)
+        line(7f,-32f,8f,-29f,.9f,light)
+        line(-8f,-20f,5f,-20f,.8f,ink)
+        if(id%4==0) {
+            line(-3f,-35f,-2f,-29f,.8f,light)
+            line(3f,-35f,2f,-29f,.8f,light)
+        } else if(id%4==1) {
+            line(-6f,-34f,-3f,-33f,1f,light)
+            line(-6f,-27f,-2f,-26f,.8f,light)
+        }
         // Neck, cheek, ear, hair and a directional face.
         p.color=ink; n.drawRect(-3.5f,-41f,4f,-35f,p)
         p.color=skin; n.drawRect(-2.5f,-40f,3f,-35f,p)
@@ -414,6 +427,10 @@ private class StreetFX {
         p.color=ink; n.drawArc(-7.5f,-52f,7f,-41f,180f,180f,true,p)
         p.color=skin; n.drawCircle(-5f,-43f,2f,p)
         p.color=ink; n.drawCircle(4f,-44f,.9f,p)
+        // Cheek shadow, nose bridge, brow and a small eye highlight.
+        shape(0xff795341.toInt(),-4f,-42f,-1f,-39f,4f,-38f,0f,-37f,-5f,-40f)
+        line(2f,-46f,5f,-46f,1f,ink)
+        p.color=0xffe0c7a2.toInt(); n.drawCircle(4.2f,-44.4f,.55f,p)
         line(2f,-40f,5f,-40f,.8f,ink)
         if(id==7) {
             p.color=0xff263b52.toInt(); n.drawRoundRect(-8f,-52f,8f,-46f,2f,2f,p)
