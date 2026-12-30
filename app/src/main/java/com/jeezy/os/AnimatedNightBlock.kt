@@ -439,7 +439,7 @@ private class StreetFX {
             val eventReact = event == "THINKING" || event == "VOICE" || event == "SPY" || event == "ERROR" || event == "SCREAM" || event == "LOUD" || event == "DUCK" || event == "SCATTER" || event == "INVESTIGATE" || event == "CONFRONT"
             val reactWindow = eventReact && (t * 12.5 % 2.4) < 1.15
             val reacting = !reducedMotion && ((t % 70.0 in 32.0..40.0) || reactWindow) && a.x in 35f..495f
-            val mood = if (reacting) Mood.REACT else if (event == "VOICE" && role == "LOOKOUT") Mood.TALK else a.mood
+            val mood = if (reacting) Mood.REACT else if (!reducedMotion && event == "VOICE" && role == "LOOKOUT") Mood.TALK else a.mood
             // Local pedestrian avoidance: keep a personal-space gap without
             // changing the scheduled route or crossing reservation.
             var separation = 0f
