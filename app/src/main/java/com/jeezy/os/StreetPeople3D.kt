@@ -34,17 +34,18 @@ internal class StreetPeople3D {
         fun ch(shift: Int) = (((c shr shift) and 255)*light).toInt().coerceIn(0,255)
         return (255 shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
-    private data class Pose(val id: Int, val direction: Int, val step: Int, val talking: Boolean, val headTurn: Int)
+    private data class Pose(val id: Int, val direction: Int, val step: Int, val talking: Boolean, val yawStep: Int)
     private val cache = android.util.LruCache<Pose, android.graphics.Bitmap>(96)
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55e5b85c; style = Paint.Style.STROKE; strokeWidth = 1.35f }
     private val destination = android.graphics.RectF()
     fun draw(canvas: Canvas, x: Float, y: Float, scale: Float, stride: Float, bob: Float,
-             moving: Boolean, talking: Boolean, id: Int, dir: Float, frame: Int) {
+             moving: Boolean, talking: Boolean, id: Int, dir: Float, frame: Int, headYaw: Float = 0f) {
         val step = if (moving) ((stride / (7f * scale).coerceAtLeast(1f)) * 3f).roundToInt().coerceIn(-3, 3) else 0
-        val key = Pose(Math.floorMod(id, 14), if (dir < 0) -1 else 1, step, talking, if (talking) Math.floorMod(frame, 5) - 2 else 0)
+        val yawStep = (headYaw.coerceIn(-0.82f, 0.82f) * 10f).roundToInt()
+        val key = Pose(Math.floorMod(id, 14), if (dir < 0) -1 else 1, step, talking, yawStep)
         val bitmap = cache.get(key) ?: android.graphics.Bitmap.createBitmap(128, 192, android.graphics.Bitmap.Config.ARGB_8888).also {
-            render(Canvas(it), 64f, 180f, 2.4f, step * 7f * 2.4f / 3f, 0f, step != 0, talking, key.id, key.direction.toFloat(), frame)
+            render(Canvas(it), 64f, 180f, 2.4f, step * 7f * 2.4f / 3f, 0f, step != 0, talking, key.id, key.direction.toFloat(), frame, key.yawStep / 10f)
             cache.put(key, it)
         }
         val ratio = scale / 2.4f
@@ -59,7 +60,7 @@ internal class StreetPeople3D {
         canvas.restore()
     }
     private fun render(canvas: Canvas, x: Float, y: Float, scale: Float, stride: Float, bob: Float,
-             moving: Boolean, talking: Boolean, id: Int, dir: Float, frame: Int) {
+             moving: Boolean, talking: Boolean, id: Int, dir: Float, frame: Int, headYaw: Float) {
         polys.clear()
         val unit = 58f*scale/1.85f
         val yaw = if (dir < 0) -.72f else .72f
@@ -71,12 +72,14 @@ internal class StreetPeople3D {
         val shoe = 0xff191c24.toInt()
         val headTurn = if (talking) Math.floorMod(frame, 5) - 2 else 0
         // Coordinates are in metres; z points toward the camera.
-        fun part(cx: Float, h: Float, z: Float, rx: Float, ry: Float, rz: Float, color: Int, tilt: Float = 0f) {
+        fun part(cx: Float, h: Float, z: Float, rx: Float, ry: Float, rz: Float, color: Int, tilt: Float = 0f, yaw: Float = 0f) {
             val ct=cos(tilt); val st=sin(tilt)
             fun transform(v: V): V {
-                val xx=v.x*rx
+                val rawX=v.x*rx
                 val yy=v.y*ry
-                val zz=v.z*rz
+                val rawZ=v.z*rz
+                val xx=rawX*cos(yaw)-rawZ*sin(yaw)
+                val zz=rawX*sin(yaw)+rawZ*cos(yaw)
                 val py=yy*ct-zz*st
                 val pz=yy*st+zz*ct
                 val lx=cx+xx
@@ -132,11 +135,11 @@ internal class StreetPeople3D {
             part(sx,1.04f+handUp,lean+swing+.035f,.085f,.17f,.085f,coat,swing*2)
             part(sx,.89f+handUp,lean+swing+.05f,.072f,.09f,.065f,skin)
         }
-        part(headTurn * .018f,1.70f,lean,.155f,.19f,.145f,skin,headTurn * .035f)
-        part(headTurn * .018f,1.83f,lean-.015f,.17f,.09f,.16f,hair,headTurn * .035f)
-        part(headTurn * .018f,1.69f,lean+.145f,.045f,.045f,.05f,skin,headTurn * .035f)
+        part(headTurn * .018f,1.70f,lean,.155f,.19f,.145f,skin,headTurn * .035f,headYaw)
+        part(headTurn * .018f,1.83f,lean-.015f,.17f,.09f,.16f,hair,headTurn * .035f,headYaw)
+        part(headTurn * .018f,1.69f,lean+.145f,.045f,.045f,.05f,skin,headTurn * .035f,headYaw)
         for (side in intArrayOf(-1,1)) {
-            part(headTurn * .018f + side*.067f,1.73f,lean+.129f,.035f,.019f,.018f,hair,headTurn * .035f)
+            part(headTurn * .018f + side*.067f,1.73f,lean+.129f,.035f,.019f,.018f,hair,headTurn * .035f,headYaw)
         }
         if (id%3==0) {
             part(0f,1.84f,lean,.18f,.08f,.17f,coat)
