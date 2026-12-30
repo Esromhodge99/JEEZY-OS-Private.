@@ -147,10 +147,12 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
                 "attentive" -> 0.8f
                 else -> 0f
             }
-            n.rotate((sin(t * 0.8) * 1.4).toFloat() + reactionTilt, 265f, 325f)
+            val talkNod = if (talking && !reducedMotion) (sin(t * 2.15) * 1.7).toFloat() else 0f
+            n.rotate((sin(t * 0.8) * 1.4).toFloat() + reactionTilt + talkNod, 265f, 325f)
             val frame = if (!talking && elapsed % 4200L in 0L..140L) 3 else 2
             n.drawBitmap(layers[frame], null, rect, p)
             if (talking) drawViseme(n, p, t)
+            if (!reducedMotion) drawFaceMotion(n, p, t)
             if (reaction.isNotEmpty() && !talking) drawReaction(n, p, reaction, reactionPath)
             n.restore()
             n.restore() // Frame is drawn in viewport coordinates.
@@ -190,6 +192,33 @@ private fun drawViseme(n: NativeCanvas, p: Paint, t: Double) {
     p.color = 0xff302221.toInt()
     p.strokeWidth = 1.5f
     n.drawLine(250f, 307f+jaw, 280f, 307f+jaw, p)
+}
+
+
+/** Subtle gaze tracking and natural eyelid blinks layered over the portrait's original eyes. */
+private fun drawFaceMotion(n: NativeCanvas, p: Paint, t: Double) {
+    val gazeX = (sin(t * 0.57) * 2.1 + sin(t * 1.13) * .65).toFloat()
+    val gazeY = (cos(t * 0.43) * 1.0).toFloat()
+    p.style = Paint.Style.FILL
+    p.color = 0xff211817.toInt()
+    n.drawCircle(228f + gazeX, 206f + gazeY, 2.25f, p)
+    n.drawCircle(302f + gazeX, 206f + gazeY, 2.25f, p)
+    p.color = 0xfff1d9bd.toInt()
+    n.drawCircle(227.3f + gazeX, 205.2f + gazeY, .72f, p)
+    n.drawCircle(301.3f + gazeX, 205.2f + gazeY, .72f, p)
+    val blinkPhase = (t % 4.1)
+    val blink = if (blinkPhase < .15) sin((blinkPhase / .15) * Math.PI).toFloat().coerceIn(0f, 1f) else 0f
+    if (blink > 0f) {
+        p.color = ((blink * 255).toInt().coerceIn(0, 255) shl 24) or 0x0080513e
+        n.drawOval(208f, 194f, 249f, 216f, p)
+        n.drawOval(281f, 194f, 322f, 216f, p)
+        p.color = ((blink * 190).toInt().coerceIn(0, 190) shl 24) or 0x002d1e1b
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1.5f
+        n.drawLine(211f, 205f, 247f, 205f, p)
+        n.drawLine(284f, 205f, 320f, 205f, p)
+    }
+    p.style = Paint.Style.FILL
 }
 
 private fun drawSpySpeech(canvas: NativeCanvas, paint: Paint, time: Double) {
@@ -459,13 +488,16 @@ private class StreetFX {
             } }
             val yielding = (vehicleNear || event == "DUCK" || event == "SCATTER") && a.y >= 300f
             val exitOffset = if (event == "EXIT" && role == "LOOKOUT") 22f else 0f
-            val scatter = if (!reducedMotion && event == "SCATTER") 10f else 0f
-            val x = a.x + separation.coerceIn(-5f,5f) + (if(reacting || yielding) -a.dir*4f else 0f) + a.dir*(exitOffset + scatter)
-            val y = a.y
+            val fleeDirection = if (a.x < 265f) -1f else 1f
+            val scatter = if (!reducedMotion && event == "SCATTER") 28f + 18f * abs(sin(t * 1.6 + i)).toFloat() else 0f
+            val investigate = if (event == "INVESTIGATE") ((265f - a.x).coerceIn(-40f, 40f) * .16f) else 0f
+            val x = a.x + separation.coerceIn(-5f,5f) + (if(reacting || yielding) -a.dir*4f else 0f) + a.dir*exitOffset + fleeDirection*scatter + investigate
+            val y = a.y + if (event == "DUCK" && !reducedMotion) 2.5f else 0f
             val scale = .64f+(y-260f)*.008f
-            val moving = mood == Mood.WALK || mood == Mood.CROSS
+            val moving = mood == Mood.WALK || mood == Mood.CROSS || event == "SCATTER" || event == "INVESTIGATE"
             val phase = a.phase * (6.0+i*.43)
-            val stride = if(moving) wave(phase)*7f*scale else 0f
+            val strideRate = if (event == "SCATTER") 1.75 else if (event == "INVESTIGATE") 1.18 else 1.0
+            val stride = if(moving) wave(phase * strideRate)*7f*scale else 0f
             val bob = if(moving) abs(wave(phase))*1.5f*scale else 0f
             p.color=0x66050810; n.drawOval(x-9f*scale,y-2f,x+9f*scale,y+3f*scale,p)
             drawPed(n, p, x, y, scale * 1.30f, stride, bob + if (reacting) 0.7f else 0f, if (yielding) Mood.WAIT else mood, i, a.dir, if (reducedMotion) 0 else (t * 16.0).toInt())
@@ -751,6 +783,19 @@ private class DistrictArt {
 
         p.style=Paint.Style.FILL
         p.color=0xff111e35.toInt(); n.drawRect(0f,0f,530f,105f,p)
+        // Layered star field: deterministic positions with gentle per-star twinkle.
+        for (i in 0..57) {
+            val x = ((i * 97 + 23) % 520).toFloat() + sin(t * .24 + i * 1.7).toFloat() * .65f
+            val y = 7f + ((i * 43) % 91).toFloat()
+            val shimmer = (0.42f + 0.58f * ((sin(t * 1.35 + i * 2.17).toFloat() + 1f) * .5f))
+            val alpha = (105f + 145f * shimmer).toInt().coerceIn(0, 250)
+            p.color = (alpha shl 24) or 0x00dcecff
+            n.drawCircle(x, y, if (i % 9 == 0) 1.45f else .72f, p)
+            if (i % 13 == 0) {
+                p.color = (38 shl 24) or 0x00a8cfff
+                n.drawCircle(x, y, 3.2f, p)
+            }
+        }
         halo(n,p,170f,55f,47f,39f)
         p.color=0xffc8d6df.toInt(); n.drawCircle(170f,55f,17f,p)
         p.color=0x553a4d63

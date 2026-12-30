@@ -5,10 +5,21 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
+internal class AuthRequiredException : IllegalStateException("Auth error (401) — open Settings")
+
 class ChatClient {
     private fun cleanKey(value: String): String =
         value.trim().trim('"', 39.toChar()).trim()
             .removePrefix("Bearer ").trim().trim('"', 39.toChar()).trim()
+
+    /** Returns the provider-specific credential header without logging or exposing the secret. */
+    internal fun credentialHeader(endpoint: String, key: String): Pair<String, String> {
+        val secret = cleanKey(key)
+        require(secret.isNotBlank()) { "No API key saved — add your provider key in SETTINGS" }
+        val uri = URL(endpoint)
+        val nativeGemini = uri.host.equals("generativelanguage.googleapis.com", true) && uri.path.endsWith(":generateContent")
+        return if (nativeGemini) "x-goog-api-key" to secret else "Authorization" to "Bearer $secret"
+    }
 
     // Never send a query-string API key alongside a header credential.
     private fun chatUrl(endpoint: String): URL {
@@ -43,6 +54,7 @@ class ChatClient {
             }
             connection.setRequestProperty("Accept", "application/json")
             val status = connection.responseCode
+            if (status == 401) throw AuthRequiredException()
             if (status !in 200..299) throw IllegalStateException("Model list HTTP $status: ${errorBody(connection, secret)}")
             val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
             val array = when {
@@ -103,8 +115,8 @@ class ChatClient {
             connection.readTimeout = 30000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
-            if (nativeGemini) connection.setRequestProperty("x-goog-api-key", secret)
-            else connection.setRequestProperty("Authorization", "Bearer $secret")
+            val credential = credentialHeader(url.toString(), secret)
+            connection.setRequestProperty(credential.first, credential.second)
             val body: JSONObject
             if (nativeGemini) {
                 val contents = JSONArray()
@@ -130,6 +142,7 @@ class ChatClient {
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
             if (status == 408 || status == 425 || status == 429 || status == 500 || status == 502 || status == 503 || status == 504) throw Unavailable()
+            if (status == 401) throw AuthRequiredException()
             if (status !in 200..299) throw IllegalStateException("HTTP $status: ${errorBody(connection, secret)}")
             val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
             if (nativeGemini) {

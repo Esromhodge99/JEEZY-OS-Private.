@@ -116,6 +116,58 @@ class NativeActivity : ComponentActivity() {
             var voicePreset by remember { mutableStateOf(prefs.getString("voice_preset", "Natural") ?: "Natural") }
             var selectedVoice by remember { mutableStateOf(prefs.getString("tts_voice", "") ?: "") }
             var selectedSpyVoice by remember { mutableStateOf(prefs.getString("spy_tts_voice", "") ?: "") }
+            val comedicVoicePresets = listOf(
+                "Bronx Fast Talk",
+                "Bronx Deadpan",
+                "Bronx Storyteller",
+                "Bronx Bounce",
+                "Brooklyn Comic",
+                "Brooklyn Fast Talk",
+                "Brooklyn Smooth",
+                "Brooklyn Wisecracker",
+                "Queens Dry Comic",
+                "Queens Auntie",
+                "Queens Fast Talk",
+                "Staten Island Dry",
+                "Uptown Hype",
+                "Harlem Host",
+                "Downtown Sarcastic",
+                "Lower East Side Quip",
+                "Coney Island Barker",
+                "Bodega Regular",
+                "Night Shift Deli",
+                "Subway Announcer",
+                "Taxi Driver Comic",
+                "Corner Store Roast",
+                "Block Captain",
+                "Old-School New Yorker",
+                "No-Nonsense Neighbor",
+                "NYC Sports Fan",
+                "NYC Radio Host",
+                "NYC Game Show",
+                "NYC Late-Night Host",
+                "Rapid-Fire Roast",
+                "Stand-Up Punchline",
+                "Big Reaction Comic",
+                "Tiny Voice Comic",
+                "Deep Bass Comic",
+                "Cartoon Sidekick",
+                "Cartoon Villain",
+                "Nervous Comic",
+                "Sleepy Sarcasm",
+                "Overconfident Hero",
+                "Conspiracy Comic",
+                "Friendly Heckler",
+                "Dramatic Narrator",
+                "Mock Serious",
+                "Goofy Neighbor",
+                "Excited Storyteller",
+                "Whisper Comic",
+                "Loud Hype Comic",
+                "Deadpan Roast",
+                "Cheeky Sidekick",
+                "Fast-Talking Wiseguy"
+            )
             var activeSpeaker by remember { mutableStateOf("jeezy") }
             var spySpeaking by remember { mutableStateOf(false) }
             var assistantSpeaking by remember { mutableStateOf(false) }
@@ -134,7 +186,11 @@ class NativeActivity : ComponentActivity() {
                     "Deadpan" -> 0.94f to 0.96f
                     "Storyteller" -> 1.02f to 0.90f
                     "Robot" -> 0.88f to 0.82f
-                    else -> 1.0f to 1.0f
+                    else -> {
+                        val styleIndex = comedicVoicePresets.indexOf(voicePreset)
+                        if (styleIndex >= 0) (0.82f + styleIndex * 0.016f) to (0.88f + styleIndex * 0.011f)
+                        else 1.0f to 1.0f
+                    }
                 }
                 speech.setPitch(pitch)
                 speech.setSpeechRate(rate)
@@ -230,11 +286,37 @@ class NativeActivity : ComponentActivity() {
                 }
             }
             var turns by remember { mutableStateOf(emptyList<Turn>()) }
+            var lastQuestion by remember { mutableStateOf("") }
+            val retryLastQuestion: () -> Unit = {
+                if (lastQuestion.isNotBlank() && state.phase != Phase.RUNNING) {
+                    state = state.start()
+                    requestStartedAt = android.os.SystemClock.elapsedRealtime()
+                    activeSpeaker = "jeezy"
+                    val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy, the user's personal Bronx-born street-smart AI character inside JEEZY OS. Keep your voice confident, witty, direct and natural. Remember the conversation context supplied in the messages. Do not claim to perform actions you cannot perform.")) + turns, limit = 19)
+                    val url = endpoint; val selected = model; val token = key
+                    request = scope.launch {
+                        try {
+                            val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge), fallbackModel) }
+                            ensureActive()
+                            turns = ChatRules.bound(turns + Turn("assistant", reply))
+                            state = state.done()
+                            if (voiceOutputEnabled && ttsReady) {
+                                activeSpeaker = "jeezy"
+                                offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
+                                applyVoicePreset()
+                                speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-retry")
+                            }
+                        } catch (e: CancellationException) { throw e }
+                        catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
+                    }
+                }
+            }
                             AutoVoiceListener(autoVoice && !boot && !settings && !systems && !voiceStudio, state.phase == Phase.RUNNING || assistantSpeaking) { spoken -> autoMessage = spoken }
                             LaunchedEffect(autoMessage) {
                                 if (autoMessage.isNotBlank()) {
                                     val spoken = autoMessage
                                     autoMessage = ""
+                                    lastQuestion = spoken
                                     if (!ChatRules.validConfig(endpoint, model)) { prompt = spoken; settings = true; autoVoice = false }
                                     else if (state.phase != Phase.RUNNING) {
                                         turns = ChatRules.bound(turns + Turn("user", spoken))
@@ -288,17 +370,30 @@ class NativeActivity : ComponentActivity() {
                         } else if (videoChat) {
                             Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("JEEZY / VIDEO CHAT", color = Color(0xFFE5B85C))
-                                AnimatedNightBlock(assistantSpeaking, spySpeaking, if (facePresent) reactionFor(turns.lastOrNull { it.role == "user" }?.content ?: "").ifEmpty { "attentive" } else "")
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("YOUR FRONT CAMERA")
-                                    TextButton(onClick = {
+                                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                    AnimatedNightBlock(assistantSpeaking, spySpeaking,
+                                        if (facePresent) reactionFor(turns.lastOrNull { it.role == "user" }?.content ?: "").ifEmpty { "attentive" } else "",
+                                        modifier = Modifier.fillMaxWidth())
+                                    Surface(
+                                        modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(10.dp)
+                                            .size(112.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                            .border(2.dp, Color(0xFFE5B85C), androidx.compose.foundation.shape.CircleShape),
+                                        shape = androidx.compose.foundation.shape.CircleShape,
+                                        color = Color(0xFF111B2A)
+                                    ) {
+                                        FrontCameraPreview(Modifier.fillMaxSize(), onFacePresence = { facePresent = it }, showStatus = false)
+                                    }
+                                }
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(if (facePresent) "YOU · FACE DETECTED" else "YOU · LOCAL CAMERA", color = Color(0xFFE5B85C), fontSize = 11.sp)
+                                    OutlinedButton(onClick = {
                                         if (autoVoice) autoVoice = false
                                         else if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) autoVoice = true
                                         else speechPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                                    }) { Text(if (autoVoice) "MIC ON" else "AUTO MIC") }
+                                    }) { Text(if (autoVoice) "MIC ON" else "AUTO MIC", maxLines = 1, softWrap = false) }
                                 }
-                                FrontCameraPreview(Modifier.fillMaxWidth().weight(1f), onFacePresence = { facePresent = it })
-                                Text("Face presence is detected locally. Expressions respond to spoken words, not inferred human emotions. Video is not sent to the AI.", fontSize = 12.sp)
+                                Text("FaceTime-style local preview. Your camera stays on this device; video is not sent to the AI.", fontSize = 11.sp, color = Color(0xFFB5C0D0))
                             }
                         } else if (systems) {
                             WorkspaceScreen { task -> prompt = task; systems = false }
@@ -308,9 +403,9 @@ class NativeActivity : ComponentActivity() {
                                 Text("VOICE INPUT", color = Color.White, fontWeight = FontWeight.Bold)
                                 Text("Use VOICE CHAT on the main screen. Android will request microphone access the first time.", color = Color(0xFFB5C0D0))
                                 Text("VOICE EFFECT PRESETS", color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("Free on-device effects. These change pitch and pace without a paid voice API.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
+                                Text("50 additional free comedic and New York-inspired style presets run on your installed Android TTS voice. They adjust pitch and pace; exact regional pronunciation depends on the voice pack installed on your phone.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf("Natural", "Deep", "Comedic", "Laid-back", "Animated", "Deadpan", "Storyteller", "Cartoon", "Chipmunk", "Fast Talker", "Robot").forEach { preset ->
+                                    (listOf("Natural", "Deep", "Comedic", "Laid-back", "Animated", "Deadpan", "Storyteller", "Cartoon", "Chipmunk", "Fast Talker", "Robot") + comedicVoicePresets).forEach { preset ->
                                         FilterChip(
                                             selected = voicePreset == preset,
                                             onClick = {
@@ -516,7 +611,12 @@ class NativeActivity : ComponentActivity() {
                                             color = if (state.phase == Phase.ERROR) Color(0xFFE6A06A) else Color(0xFF9AA7B8), fontSize = 10.sp)
                                     }
                                     Text("LATEST  $lastReplyPreview", color = Color(0xFFCAD3DF), fontSize = 11.sp, maxLines = 1)
-                                    if (state.message.isNotBlank()) Text(state.message.take(110), color = Color(0xFFE6A06A), fontSize = 10.sp, maxLines = 1)
+                                    if (state.message.startsWith("Auth error (401)")) {
+                                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                            Text("Auth error (401) — open Settings", color = Color(0xFFE6A06A), fontSize = 10.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                            TextButton(enabled = lastQuestion.isNotBlank() && state.phase != Phase.RUNNING, onClick = retryLastQuestion) { Text("RETRY", fontSize = 10.sp) }
+                                        }
+                                    } else if (state.message.isNotBlank()) Text(state.message.take(110), color = Color(0xFFE6A06A), fontSize = 10.sp, maxLines = 1)
                                 }
                             }
                             OutlinedTextField(value = prompt, onValueChange = { prompt = it }, label = { Text("Talk to Jeezy") }, modifier = Modifier.fillMaxWidth(),
@@ -525,20 +625,21 @@ class NativeActivity : ComponentActivity() {
                                 colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                                     cursorColor = Color(0xFFFFD477), focusedContainerColor = Color(0xFF111B2A),
                                     unfocusedContainerColor = Color(0xFF111B2A), focusedLabelColor = Color(0xFFFFD477), unfocusedLabelColor = Color(0xFFB5C0D0)))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                OutlinedButton(onClick = {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                OutlinedButton(modifier = Modifier.weight(1f).height(40.dp), onClick = {
                                     if (autoVoice) autoVoice = false
                                     else if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) autoVoice = true
                                     else speechPermission.launch(android.Manifest.permission.RECORD_AUDIO)
                                 }) { ToggleDotLabel("AUTO VOICE", autoVoice) }
-                                OutlinedButton(onClick = {
+                                OutlinedButton(modifier = Modifier.weight(1f).height(40.dp), onClick = {
                                     spyTalkEnabled = !spyTalkEnabled
                                     prefs.edit().putBoolean("spy_talk", spyTalkEnabled).apply()
                                 }) { ToggleDotLabel("SPY", spyTalkEnabled) }
-                                OutlinedButton(onClick = {
+                                OutlinedButton(modifier = Modifier.weight(1.15f).height(40.dp), onClick = {
                                     if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) videoChat = true
                                     else cameraPermission.launch(android.Manifest.permission.CAMERA)
-                                }) { Text("VIDEO CHAT") }
+                                }) { Text("VIDEO CHAT", maxLines = 1, softWrap = false, fontSize = 10.sp) }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
@@ -551,6 +652,7 @@ class NativeActivity : ComponentActivity() {
                                     if (!ChatRules.validConfig(endpoint, model)) {
                                         settings = true
                                     } else {
+                                        lastQuestion = prompt
                                         turns = ChatRules.bound(turns + Turn("user", prompt))
                                         prompt = ""
                                         activeSpeaker = "jeezy"

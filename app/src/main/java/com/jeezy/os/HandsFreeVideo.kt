@@ -74,7 +74,7 @@ fun AutoVoiceListener(enabled: Boolean, busy: Boolean, onSpeech: (String) -> Uni
 /** Local front-camera preview; no frames are uploaded or recorded. */
 @Suppress("DEPRECATION")
 @Composable
-fun FrontCameraPreview(modifier: Modifier = Modifier, onFacePresence: (Boolean) -> Unit = {}) {
+fun FrontCameraPreview(modifier: Modifier = Modifier, onFacePresence: (Boolean) -> Unit = {}, showStatus: Boolean = true) {
     val context = LocalContext.current
     var error by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<TextureView?>(null) }
@@ -143,6 +143,6 @@ fun FrontCameraPreview(modifier: Modifier = Modifier, onFacePresence: (Boolean) 
             preview = null
             view.visibility = android.view.View.GONE
         })
-        Text(if (facePresent) "PERSON DETECTED · LOCAL" else "LOOKING FOR A FACE", color = Color(0xFFE5B85C))
+        if (showStatus) Text(if (facePresent) "PERSON DETECTED · LOCAL" else "LOOKING FOR A FACE", color = Color(0xFFE5B85C))
     }
 }
