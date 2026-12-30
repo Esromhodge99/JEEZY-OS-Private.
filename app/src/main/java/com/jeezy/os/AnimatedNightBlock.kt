@@ -18,7 +18,7 @@ import kotlin.math.*
 
 /** Cached illustration layers plus lightweight frame-driven scene animation. */
 @Composable
-fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false) {
+fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, reaction: String = "") {
     val context = LocalContext.current
     val layers = remember(context) {
         listOf("night_background.svg", "night_body.svg", "night_head.svg",
@@ -65,6 +65,8 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false) {
                 drawPedestrian(n, p, x, ground, depth, t * (2.8 + i * .25) + i)
             }
 
+            // Wind-driven street debris and a fictional, non-graphic police pursuit.
+            drawStreetMotion(n, p, t)
             // Fine rain remains behind the foreground character.
             p.color = 0xffb8c9df.toInt()
             p.alpha = 75
@@ -102,7 +104,13 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false) {
             n.restore()
             n.save()
             n.translate(0f, (sin(t * 1.8) * 1.4).toFloat())
-            n.rotate((sin(t * 0.8) * 1.4).toFloat(), 265f, 325f)
+            val reactionTilt = when (reaction) {
+                "curious" -> 2.8f
+                "serious" -> -1.5f
+                "warm" -> 1.8f
+                else -> 0f
+            }
+            n.rotate((sin(t * 0.8) * 1.4).toFloat() + reactionTilt, 265f, 325f)
             val frame = if (elapsed % 4200L in 0L..140L) 3 else if (talking && elapsed % 300L < 150L) 4 else 2
             n.drawBitmap(layers[frame], null, rect, p)
             n.restore()
@@ -205,4 +213,49 @@ private fun drawSpySpeech(canvas: NativeCanvas, paint: Paint, time: Double) {
     paint.style = Paint.Style.STROKE
     paint.strokeWidth = 1f
     canvas.drawArc(cx - 12f, faceY - 12f, cx + 12f, faceY + 13f, 205f, 130f, false, paint)
+}
+
+/** Layered, non-graphic background activity. All motion is illustrative. */
+private fun drawStreetMotion(n: NativeCanvas, p: Paint, t: Double) {
+    p.style = Paint.Style.FILL
+    // Wind pushes paper and rain diagonally across the roadway.
+    for (i in 0..5) {
+        val x = ((t * (19 + i * 2) + i * 91) % 590).toFloat() - 30f
+        val y = 310f + i * 7f + (sin(t * 1.3 + i) * 4).toFloat()
+        p.color = 0x88b8a98e.toInt()
+        n.save(); n.rotate((sin(t * 2 + i) * 25).toFloat(), x, y)
+        n.drawRect(x, y, x + 8f, y + 3f, p); n.restore()
+    }
+    // Distant silhouettes: a runner and two pursuing officers.
+    val cycle = ((t * 26) % 650).toFloat() - 75f
+    for (i in 0..2) {
+        val x = cycle - i * 24f
+        val y = 267f + i * 2f
+        val stride = (sin(t * 7 + i) * 4).toFloat()
+        p.color = if (i == 0) 0xff28232b.toInt() else 0xff263d59.toInt()
+        n.drawCircle(x, y - 21f, 3.6f, p)
+        n.drawRoundRect(x - 4f, y - 17f, x + 4f, y - 6f, 2f, 2f, p)
+        p.strokeWidth = 2.5f
+        n.drawLine(x - 2f, y - 7f, x - 5f + stride, y + 1f, p)
+        n.drawLine(x + 2f, y - 7f, x + 5f - stride, y + 1f, p)
+        n.drawLine(x - 3f, y - 15f, x - 7f - stride, y - 9f, p)
+        n.drawLine(x + 3f, y - 15f, x + 7f + stride, y - 10f, p)
+    }
+    // Emergency light reflections, not gunfire.
+    val flash = (sin(t * 7) > 0)
+    p.color = if (flash) 0x55e54b51 else 0x554e83ff
+    n.drawOval(cycle - 75f, 278f, cycle - 25f, 285f, p)
+    // Two distant figures gesturing during a street argument.
+    val ax = 58f + (sin(t * .3) * 12).toFloat()
+    for (i in 0..1) {
+        val x = ax + i * 15f
+        val y = 289f
+        p.color = if (i == 0) 0xff40313a.toInt() else 0xff343b43.toInt()
+        n.drawCircle(x, y - 19f, 3.5f, p)
+        n.drawRoundRect(x - 4f, y - 15f, x + 4f, y - 4f, 2f, 2f, p)
+        p.strokeWidth = 2f
+        n.drawLine(x - 2f, y - 5f, x - 4f, y + 2f, p)
+        n.drawLine(x + 2f, y - 5f, x + 4f, y + 2f, p)
+        n.drawLine(x, y - 12f, x + (if (i == 0) 8f else -8f), y - 14f + (sin(t * 3 + i) * 3).toFloat(), p)
+    }
 }
