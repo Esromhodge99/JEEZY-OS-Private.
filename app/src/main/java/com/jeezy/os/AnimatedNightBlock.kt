@@ -347,8 +347,8 @@ private class StreetFX {
         p.style=Paint.Style.FILL
         for(i in 0 until cap) {
             var a = pedestrian(i,t)
-            if (!a.visible || ((a.y >= 300f) != near)) continue
-            val role = when (i) { 0, 1 -> "STOOP / DELI WATCHER"; 4 -> "LOOKOUT"; else -> "WALKER" }
+            if (!a.visible || ((a.y >= 300f) != near) || a.x < -24f || a.x > 554f) continue
+            val role = when (i) { 0, 1 -> "STOOP / DELI WATCHER"; 2 -> "LOOKOUT"; else -> "WALKER" }
             val eventReact = event == "THINKING" || event == "VOICE" || event == "SPY" || event == "ERROR"
             val reactWindow = eventReact && (t * 12.5 % 2.4) < 1.15
             val reacting = ((t % 70.0 in 32.0..40.0) || reactWindow) && a.x in 35f..495f
