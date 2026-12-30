@@ -21,7 +21,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
     val context = LocalContext.current
     val layers = remember(context) {
         listOf("night_background.svg", "night_body.svg", "night_head.svg",
-            "night_blink.svg", "night_talk.svg").map { name ->
+            "night_blink.svg", "night_talk.svg", "night_spy.svg", "night_spy_bin.svg").map { name ->
             val svg = context.assets.open(name).use { com.caverock.androidsvg.SVG.getFromInputStream(it) }
             svg.setDocumentWidth(530f)
             svg.setDocumentHeight(440f)
@@ -78,7 +78,15 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             fx.rain(n,p,cycle)
             // Spy stays tucked behind the same trash can at the original right edge.
             // The optional speech reaction only lifts his head a few pixels smoothly.
+            p.color = -1
+            n.save()
+            val spyLift = if (spyTalking) 20f + (sin(t * 5.0) * 2f).toFloat() else 0f
+            n.translate(0f, -spyLift)
+            n.drawBitmap(layers[5], null, rect, p)
             if (spyTalking) drawSpySpeech(n, p, t)
+            n.restore()
+            p.color = -1
+            n.drawBitmap(layers[6], null, rect, p)
 
             p.color = -1
             n.save()
@@ -116,25 +124,19 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
 }
 
 private fun drawSpySpeech(canvas: NativeCanvas, paint: Paint, time: Double) {
-    // Keep the original lookout artwork and trash-can occlusion intact. Only animate
-    // the visible eyes/mouth area, with a small upward chin lift during his line.
-    val lift = (1f - cos((time * 4.2).toFloat())) * 5.5f
     val cx = 482f
-    val faceY = 355f - lift
+    val eyeY = 359f
+    val glance = (sin(time * 2.1) * 1.5).toFloat()
     paint.style = Paint.Style.FILL
     paint.color = 0xfff4e9d7.toInt()
-    canvas.drawOval(cx - 10f, faceY - 5f, cx - 1f, faceY + 4f, paint)
-    canvas.drawOval(cx + 1f, faceY - 5f, cx + 10f, faceY + 4f, paint)
-    paint.color = 0xff17191c.toInt()
-    canvas.drawCircle(cx - 5f, faceY, 2.5f, paint)
-    canvas.drawCircle(cx + 5f, faceY, 2.5f, paint)
-    paint.color = 0xff2a1215.toInt()
-    val mouthOpen = 1.5f + (sin(time * 17.0).toFloat().absoluteValue * 4f)
-    canvas.drawOval(cx - 4f, faceY + 5f, cx + 4f, faceY + 5f + mouthOpen, paint)
-    paint.color = 0xffd7a66b.toInt()
-    paint.style = Paint.Style.STROKE
-    paint.strokeWidth = 1f
-    canvas.drawArc(cx - 12f, faceY - 12f, cx + 12f, faceY + 13f, 205f, 130f, false, paint)
+    canvas.drawOval(cx - 11f, eyeY - 7f, cx + 1f, eyeY + 8f, paint)
+    canvas.drawOval(cx + 2f, eyeY - 7f, cx + 14f, eyeY + 8f, paint)
+    paint.color = 0xff19191c.toInt()
+    canvas.drawOval(cx - 9f + glance, eyeY - 1f, cx - 4f + glance, eyeY + 6f, paint)
+    canvas.drawOval(cx + 4f + glance, eyeY - 1f, cx + 9f + glance, eyeY + 6f, paint)
+    paint.color = 0xff321d1c.toInt()
+    val open = 2f + abs(sin(time * 16.0).toFloat()) * 5f
+    canvas.drawOval(cx - 2f, 370f, cx + 9f, 370f + open, paint)
 }
 
 /** Layered, non-graphic background activity. All motion is illustrative. */
