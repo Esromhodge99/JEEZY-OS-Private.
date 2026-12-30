@@ -213,22 +213,79 @@ private class StreetFX {
         traffic(n,p,t,true)
         people(n,p,t,true)
     }
+    private enum class Mood { WALK, DELI, WAIT, CROSS, TALK, PHONE, REACT }
+    private data class Ped(val x: Float, val y: Float, val dir: Float, val mood: Mood, val phase: Double, val visible: Boolean = true)
+
+    // The same traffic positions used by traffic() determine whether a crossing is safe.
+    // Check the entire crossing interval, not just the instant of departure.
+    private fun crossingClear(start: Double, duration: Double): Boolean {
+        for (sample in 0..20) {
+            val time = start + duration * sample / 20.0
+            for (lane in 0..1) for (i in 0..2) {
+                val kind = (i + lane * 2) % 4
+                val speed = if (kind == 0) 24 else 34
+                val width = if (kind == 0) 94f else 55f
+                val x = ((time * speed + i * 251 + lane * 127) % 900).toFloat() - 110f
+                if (x < 292f && x + width > 198f) return false
+            }
+        }
+        return true
+    }
+
+    private fun pedestrian(i: Int, t: Double): Ped {
+        // Six independent 35-second schedules; paired friends share a conversation.
+        val phase = (t + when (i) { 0, 1 -> 0.0; 2, 3 -> 11.0; else -> i * 5.3 }) % 35.0
+        val dir = if (i % 2 == 0) 1f else -1f
+        val far = i < 2 || i == 4
+        val y = if (far) 264f else 318f
+        fun walk(from: Float, to: Float, u: Double, yy: Float = y) =
+            Ped(from + (to-from)*u.coerceIn(0.0,1.0).toFloat(), yy, if(to >= from) 1f else -1f, Mood.WALK, t+i)
+        if (i == 0 || i == 1) {
+            val offset = if (i == 0) -8f else 8f
+            return when {
+                phase < 9 -> walk(-20f, 155f+offset, phase/9)
+                phase < 15 -> Ped(155f+offset,y,dir,Mood.TALK,t+i)
+                phase < 23 -> walk(155f+offset,465f+offset,(phase-15)/8)
+                phase < 28 -> Ped(465f+offset,250f,dir,Mood.DELI,t+i,false)
+                phase < 31 -> walk(465f+offset,475f+offset,(phase-28)/3, y)
+                else -> walk(475f+offset,560f,(phase-31)/4)
+            }
+        }
+        if (i == 4) {
+            return when {
+                phase < 8 -> walk(-20f,243f,phase/8)
+                phase < 15 -> Ped(243f,264f,1f,Mood.WAIT,t+i)
+                phase < 20 && crossingClear(t - (phase-15),5.0) ->
+                    Ped(243f,264f+54f*((phase-15)/5).toFloat(),1f,Mood.CROSS,t+i)
+                phase < 20 -> Ped(243f,264f,1f,Mood.WAIT,t+i)
+                phase < 25 -> Ped(243f,318f,1f,Mood.PHONE,t+i)
+                else -> walk(243f,560f,(phase-25)/10,318f)
+            }
+        }
+        val start = if(dir > 0) -20f else 550f
+        val end = if(dir > 0) 550f else -20f
+        val stop = if(dir > 0) 315f else 215f
+        return when {
+            phase < 13 -> walk(start,stop,phase/13)
+            phase < 19 -> Ped(stop,y,dir,Mood.PHONE,t+i)
+            else -> walk(stop,end,(phase-19)/16)
+        }
+    }
+
     fun people(n: NativeCanvas,p: Paint,t: Double, near: Boolean) {
         p.style=Paint.Style.FILL
-        for(i in feet.indices) {
-            if ((i>=2) != near) continue
-            val y=feet[i]; val scale=.55f+(y-260f)*.007f
-            val routeTime = (t + i * 8.3) % 35.0
-            val direction = if (i % 2 == 0) 1f else -1f
-            val progress = when {
-                routeTime < 14.0 -> (routeTime / 14.0).toFloat() * .82f
-                routeTime < 19.0 -> .82f
-                else -> .82f + ((routeTime - 19.0) / 16.0).toFloat() * .18f
-            }
-            val baseX = if (direction > 0) -18f + progress * 566f else 548f - progress * 566f
-            val idle = routeTime >= 14.0 && routeTime < 19.0
-            val phase=t*(6.0+i*.55)+i
-            val bob=if(idle) 0f else abs(wave(phase))*1.5f*scale; val stride=if(idle) 0f else wave(phase)*7f*scale
+        for(i in 0..5) {
+            var a = pedestrian(i,t)
+            if (!a.visible || ((a.y >= 300f) != near)) continue
+            val reacting = (t % 70.0 in 32.0..40.0) && a.x in 130f..420f
+            val mood = if (reacting) Mood.REACT else a.mood
+            val x = a.x + if(reacting) -a.dir*4f else 0f
+            val y = a.y
+            val scale = .55f+(y-260f)*.007f
+            val moving = mood == Mood.WALK || mood == Mood.CROSS
+            val phase = a.phase * (6.0+i*.43)
+            val stride = if(moving) wave(phase)*7f*scale else 0f
+            val bob = if(moving) abs(wave(phase))*1.5f*scale else 0f
             p.color=0x66050810; n.drawOval(x-9f*scale,y-2f,x+9f*scale,y+3f*scale,p)
             p.color=0xff18212d.toInt()
             n.drawRoundRect(x-5f*scale+stride,y-19f*scale,x-1f*scale+stride,y,2f,2f,p)
@@ -236,30 +293,18 @@ private class StreetFX {
             p.color=if(i%2==0) 0xff46566b.toInt() else 0xff694b43.toInt()
             n.drawRoundRect(x-7f*scale,y-35f*scale-bob,x+7f*scale,y-17f*scale-bob,3f,3f,p)
             p.color=0xff303847.toInt()
+            val gesture = if(mood == Mood.TALK || mood == Mood.PHONE || mood == Mood.REACT) (2f+wave(t*2+i)*2f)*scale else 0f
             n.drawRoundRect(x-10f*scale-stride*.5f,y-33f*scale-bob,x-6f*scale-stride*.5f,y-19f*scale-bob,2f,2f,p)
-            n.drawRoundRect(x+6f*scale+stride*.5f,y-33f*scale-bob,x+10f*scale+stride*.5f,y-19f*scale-bob,2f,2f,p)
-            p.color=0xffa4785b.toInt(); n.drawCircle(x,y-41f*scale-bob,6f*scale,p)
-            p.color=0xff191b22.toInt(); n.drawArc(x-7f*scale,y-48f*scale-bob,x+7f*scale,y-35f*scale-bob,180f,180f,true,p)
+            n.drawRoundRect(x+6f*scale+stride*.5f,y-33f*scale-bob-gesture,x+10f*scale+stride*.5f,y-19f*scale-bob-gesture,2f,2f,p)
+            if(mood == Mood.PHONE) {
+                p.color=0xffa5c9db.toInt()
+                n.drawRect(x+7f*scale,y-28f*scale-gesture,x+11f*scale,y-23f*scale-gesture,p)
+            }
+            val look = if(mood == Mood.TALK || mood == Mood.REACT) a.dir*1.5f*scale else 0f
+            p.color=0xffa4785b.toInt(); n.drawCircle(x+look,y-41f*scale-bob,6f*scale,p)
+            p.color=0xff191b22.toInt(); n.drawArc(x-7f*scale+look,y-48f*scale-bob,x+7f*scale+look,y-35f*scale-bob,180f,180f,true,p)
         }
         if (near) chase(n,p,t)
-        val a=(t%42.0).toFloat()-18f
-        if(near && a in 0f..2.2f) {
-            val wind=if(a<.7f) a/.7f else 0f
-            val hit=if(a>=.7f && a<1f) 1f else 0f
-            val recoil=if(a>=1f) ((a-1f)/1.2f).coerceIn(0f,1f) else 0f
-            val x=110f; val y=318f
-            p.color=0xff34303a.toInt()
-            n.drawRoundRect(x-7f-wind*3f,y-27f,x+4f-wind*3f,y-9f,3f,3f,p)
-            n.drawCircle(x-2f-wind*3f,y-32f,5f,p)
-            n.drawRoundRect(x+12f+recoil*9f,y-27f,x+23f+recoil*9f,y-9f,3f,3f,p)
-            n.drawCircle(x+17f+recoil*9f,y-32f,5f,p)
-            p.strokeWidth=3f; n.drawLine(x+1f,y-23f,x+7f+hit*9f-wind*7f,y-26f,p)
-            n.drawLine(x-4f,y-10f,x-7f,y,p); n.drawLine(x+2f,y-10f,x+5f,y,p)
-            n.drawLine(x+15f+recoil*9f,y-10f,x+13f+recoil*12f,y,p)
-            n.drawLine(x+21f+recoil*9f,y-10f,x+25f+recoil*12f,y,p)
-            if(hit>0f) { p.color=0xaaffcf88.toInt(); n.drawCircle(x+13f,y-25f,4f,p) }
-            if(recoil>0f) { p.color=0x66c5b6a0; n.drawOval(x+16f,y-4f,x+29f+recoil*8f,y+2f,p) }
-        }
     }
     private fun chase(n: NativeCanvas, p: Paint, t: Double) {
         val q = (t % 70.0 - 32.0).toFloat()
