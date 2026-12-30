@@ -170,7 +170,7 @@ class NativeActivity : ComponentActivity() {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = FontFamily.Serif)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems && !voiceStudio && !videoChat) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking && spyTalkEnabled, Modifier.widthIn(max = 260.dp).fillMaxWidth())
+                        } else if (!settings && !systems && !voiceStudio && !videoChat) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking && spyTalkEnabled, Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 260.dp).fillMaxWidth())
                         if (!boot && !settings && !systems && !voiceStudio && !videoChat) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
                             TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
