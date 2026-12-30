@@ -97,13 +97,9 @@ internal class StreetPeople3D {
             val lift=if (moving) abs(step)*.055f else 0f
             val hipH=.91f; val hipZ=0f
             val footH=.105f+lift; val footZ=swing
-            val dh=footH-hipH; val dz=footZ-hipZ
-            val distance=sqrt(dh*dh+dz*dz).coerceAtLeast(.001f)
-            val upper=.43f; val lower=.43f
-            val along=((upper*upper-lower*lower+distance*distance)/(2f*distance)).coerceIn(0f,upper)
-            val bend=sqrt((upper*upper-along*along).coerceAtLeast(0f))
-            val kneeH=hipH+dh/distance*along+dz/distance*bend
-            val kneeZ=hipZ+dz/distance*along-dh/distance*bend
+            val knee = TwoBoneRig.solve(hipH, hipZ, footH, footZ, .43f, .43f)
+            val kneeH = knee.height
+            val kneeZ = knee.depth
             fun limb(h1: Float,z1: Float,h2: Float,z2: Float,r: Float) {
                 val dy=h2-h1; val zz=z2-z1
                 val length=sqrt(dy*dy+zz*zz)
@@ -146,5 +142,27 @@ internal class StreetPeople3D {
             path.close(); paint.color=poly.color
             canvas.drawPath(path,paint)
         }
+    }
+}
+
+
+/** Analytic two-link joint solver in the character's sagittal plane.
+ * Targets outside the reach of the limb are clamped before solving.
+ */
+internal object TwoBoneRig {
+    data class Joint(val height: Float, val depth: Float)
+    fun solve(rootH: Float, rootZ: Float, targetH: Float, targetZ: Float,
+              upper: Float, lower: Float): Joint {
+        require(upper > 0f && lower > 0f)
+        val dh = targetH - rootH
+        val dz = targetZ - rootZ
+        val raw = sqrt(dh * dh + dz * dz)
+        val distance = raw.coerceIn(abs(upper - lower) + .0001f, upper + lower - .0001f)
+        val uy = if (raw > .0001f) dh / raw else -1f
+        val uz = if (raw > .0001f) dz / raw else 0f
+        val along = ((upper * upper - lower * lower + distance * distance) /
+            (2f * distance)).coerceIn(-upper, upper)
+        val bend = sqrt((upper * upper - along * along).coerceAtLeast(0f))
+        return Joint(rootH + uy * along + uz * bend, rootZ + uz * along - uy * bend)
     }
 }
