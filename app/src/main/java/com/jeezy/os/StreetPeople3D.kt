@@ -37,6 +37,7 @@ internal class StreetPeople3D {
     private data class Pose(val id: Int, val direction: Int, val step: Int, val talking: Boolean)
     private val cache = android.util.LruCache<Pose, android.graphics.Bitmap>(96)
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55e5b85c; style = Paint.Style.STROKE; strokeWidth = 1.35f }
     private val destination = android.graphics.RectF()
     fun draw(canvas: Canvas, x: Float, y: Float, scale: Float, stride: Float, bob: Float,
              moving: Boolean, talking: Boolean, id: Int, dir: Float, frame: Int) {
@@ -47,8 +48,15 @@ internal class StreetPeople3D {
             cache.put(key, it)
         }
         val ratio = scale / 2.4f
+        val squash = 1f - (abs(stride) / (7f * scale).coerceAtLeast(1f)) * .025f
         destination.set(x - 64f * ratio, y - 180f * ratio - bob, x + 64f * ratio, y + 12f * ratio - bob)
+        canvas.save()
+        canvas.scale(1f + (1f - squash) * .35f, squash, x, y - 82f * ratio)
+        // Warm gold rim edge separates dark coats from the navy street background.
+        canvas.drawOval(destination.left + 43f * ratio, destination.top + 9f * ratio,
+            destination.right - 43f * ratio, destination.bottom - 6f * ratio, rimPaint)
         canvas.drawBitmap(bitmap, null, destination, bitmapPaint)
+        canvas.restore()
     }
     private fun render(canvas: Canvas, x: Float, y: Float, scale: Float, stride: Float, bob: Float,
              moving: Boolean, talking: Boolean, id: Int, dir: Float, frame: Int) {
