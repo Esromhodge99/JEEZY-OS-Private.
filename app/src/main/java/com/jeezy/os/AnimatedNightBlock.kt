@@ -579,7 +579,12 @@ private class DistrictArt {
                 p.color=if ((floor+col)%3==0 && sin(t*.7+floor*2+col)>-.93) 0xffb37b45.toInt() else 0xff243340.toInt()
                 n.drawRect(wx,y,wx+12f,y+16f,p)
                 p.color=0xff4c4140.toInt(); n.drawLine(wx+6f,y,wx+6f,y+16f,p); n.drawLine(wx,y+8f,wx+12f,y+8f,p)
+                // Window glass, curtains, recessed frames and reflected light.
+                p.color=0x667e9bb0; n.drawRect(wx+1f,y+1f,wx+3f,y+7f,p)
+                p.color=0x553b2929; n.drawRect(wx+9f,y+1f,wx+11f,y+15f,p)
+                p.color=0x88e6bb85; n.drawLine(wx+1f,y+1f,wx+10f,y+1f,p)
                 p.color=0xff74605b.toInt(); n.drawRect(wx-2f,y+17f,wx+14f,y+19f,p)
+                p.color=0xff26242b.toInt(); n.drawRect(wx-2f,y+19f,wx+14f,y+20f,p)
                 wx+=23f; col++
             }
             y+=31f; floor++
@@ -649,6 +654,26 @@ private class DistrictArt {
         for(i in 0..6) n.drawRect(205f+i*13f,301f,212f+i*13f,307f,p)
         p.color=0xff4a4a4f.toInt(); n.drawRect(0f,308f,530f,324f,p)
         p.color=0xff69717a.toInt(); n.drawLine(0f,308f,530f,308f,p)
+        // Wet asphalt glints, broken pavement seams and scattered street litter.
+        // Deterministic marks keep the illustration stable across the 210-second loop.
+        p.style=Paint.Style.FILL
+        for(i in 0..72) {
+            val x=((i*83+19)%527).toFloat()
+            val y=272f+((i*17)%35)
+            p.color=if(i%3==0) 0x558ca0ae else 0x44303843
+            n.drawLine(x,y,x+3f+(i%6),y-.6f,p)
+        }
+        for(i in 0..25) {
+            val x=((i*71+9)%528).toFloat()
+            val y=310f+(i%4)*3f
+            p.color=0xff202731.toInt()
+            n.drawLine(x,y,x+5f,y+1f,p)
+            n.drawLine(x+5f,y+1f,x+8f,y-1f,p)
+            if(i%3==0) {
+                p.color=0xffb6a38c.toInt()
+                n.drawRect(x+2f,y-1f,x+4f,y,p)
+            }
+        }
         // Curb barrel and fire; rising embers.
         p.color=0xff34343a.toInt(); n.drawRoundRect(503f,289f,522f,310f,3f,3f,p)
         p.color=0xff5e4c42.toInt(); n.drawLine(504f,295f,521f,295f,p); n.drawLine(504f,304f,521f,304f,p)
