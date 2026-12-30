@@ -101,11 +101,10 @@ class NativeActivity : ComponentActivity() {
                         if (boot) {
                             GoldenBoot { boot = false }
                         } else if (!settings && !systems && !voiceStudio) NightBlockScene(state.phase == Phase.RUNNING || assistantSpeaking, spyTalkEnabled)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!boot) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
                             TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
                             TextButton(onClick = { voiceStudio = !voiceStudio; settings = false; systems = false }) { Text("VOICE STUDIO") }
-                            
                         }
                         if (boot) {
                             Spacer(Modifier.height(1.dp))
