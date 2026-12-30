@@ -35,7 +35,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false) {
         val start = withFrameMillis { it }
         while (true) withFrameMillis { elapsed = it - start }
     }
-    Canvas(Modifier.fillMaxWidth().height(278.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(340.dp)) {
         drawIntoCanvas { c ->
             val n = c.nativeCanvas
             val scale = min(size.width / 530f, size.height / 440f)
