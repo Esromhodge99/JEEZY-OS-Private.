@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import kotlin.math.*
 
@@ -35,7 +36,8 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false) {
         val start = withFrameMillis { it }
         while (true) withFrameMillis { elapsed = it - start }
     }
-    Canvas(Modifier.fillMaxWidth().height(340.dp)) {
+    val sceneHeight = (LocalConfiguration.current.screenHeightDp * 0.42f).coerceIn(150f, 340f).dp
+    Canvas(Modifier.fillMaxWidth().height(sceneHeight)) {
         drawIntoCanvas { c ->
             val n = c.nativeCanvas
             val scale = min(size.width / 530f, size.height / 440f)
