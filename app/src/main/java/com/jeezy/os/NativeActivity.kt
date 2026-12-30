@@ -69,6 +69,8 @@ class NativeActivity : ComponentActivity() {
             var spyTalkEnabled by remember { mutableStateOf(prefs.getBoolean("spy_talk", false)) }
             var voiceOutputEnabled by remember { mutableStateOf(prefs.getBoolean("voice_output", true)) }
             var selectedProvider by remember { mutableStateOf(prefs.getString("provider", "OpenAI") ?: "OpenAI") }
+            var availableModels by remember { mutableStateOf(emptyList<String>()) }
+            var modelLoading by remember { mutableStateOf(false) }
             var ttsReady by remember { mutableStateOf(false) }
             var offlineVoices by remember { mutableStateOf(emptyList<android.speech.tts.Voice>()) }
             var selectedVoice by remember { mutableStateOf(prefs.getString("tts_voice", "") ?: "") }
@@ -158,14 +160,24 @@ class NativeActivity : ComponentActivity() {
                                         }, label = { Text(provider, fontSize = 10.sp) })
                                     }
                                 }
-                                val modelOptions = when (selectedProvider) {
+                                val modelOptions = (when (selectedProvider) {
                                     "OpenAI" -> listOf("gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna", "gpt-5.6", "gpt-5.5", "gpt-5.4", "gpt-5.4-mini")
                                     "Gemini" -> listOf("gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.1-pro-preview", "gemini-3-flash-preview", "gemini-2.5-pro")
                                     "Grok" -> listOf("grok-4.7", "grok-4.6", "grok-4.5")
                                     else -> emptyList()
-                                }
+                                } + availableModels).distinct()
+                                Button(enabled = !modelLoading && endpoint.startsWith("https://"), onClick = {
+                                    modelLoading = true
+                                    scope.launch {
+                                        try {
+                                            availableModels = withContext(Dispatchers.IO) { ChatClient().listModels(endpoint, key) }
+                                        } catch (e: Exception) {
+                                            state = ChatState(Phase.ERROR, e.message ?: "Could not load provider models")
+                                        } finally { modelLoading = false }
+                                    }
+                                }) { Text(if (modelLoading) "LOADING MODELS…" else "LOAD ALL MODELS FROM PROVIDER") }
                                 if (modelOptions.isNotEmpty()) {
-                                    Text("MODEL PRESETS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    Text("MODEL PRESETS  ·  TAP TO SELECT", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         modelOptions.forEach { item -> FilterChip(selected = model == item, onClick = { model = item }, label = { Text(item, fontSize = 10.sp) }) }
                                     }
