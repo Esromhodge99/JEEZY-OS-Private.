@@ -56,6 +56,9 @@ class NativeActivity : ComponentActivity() {
             }
             val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap -> photo = bitmap }
             var state by remember { mutableStateOf(ChatState()) }
+            var videoChat by remember { mutableStateOf(false) }
+            var autoVoice by remember { mutableStateOf(false) }
+            var autoMessage by remember { mutableStateOf("") }
             val speechPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 if (granted) autoVoice = true
                 else state = ChatState(Phase.ERROR, "Microphone permission is required for voice input")
@@ -65,9 +68,6 @@ class NativeActivity : ComponentActivity() {
                 else state = ChatState(Phase.ERROR, "Camera permission is required for camera capture")
             }
             var boot by remember { mutableStateOf(true) }
-            var videoChat by remember { mutableStateOf(false) }
-            var autoVoice by remember { mutableStateOf(false) }
-            var autoMessage by remember { mutableStateOf("") }
             var settings by remember { mutableStateOf(false) }
             var systems by remember { mutableStateOf(false) }
             var voiceStudio by remember { mutableStateOf(false) }
