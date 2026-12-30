@@ -63,8 +63,10 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             var right = -1
             var bottom = -1
             // Scan the source atlas directly: no intermediate cell allocation.
+            val pixels = IntArray(w * h)
+            atlas.getPixels(pixels, 0, w, x, y, w, h)
             for (py in 0 until h) for (px in 0 until w) {
-                if ((atlas.getPixel(x + px, y + py) ushr 24) > 32) {
+                if ((pixels[py * w + px] ushr 24) > 32) {
                     if (px < left) left = px
                     if (px > right) right = px
                     if (py < top) top = py
@@ -107,7 +109,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
         var last = start
         while (true) withFrameMillis { if (it-last >= 33L) { elapsed = it-start; last=it } }
     }
-    Canvas(modifier.fillMaxWidth().aspectRatio(1f).clipToBounds()) {
+    Canvas(modifier.fillMaxWidth().aspectRatio(530f / 440f).clipToBounds()) {
         drawIntoCanvas { c ->
             val n = c.nativeCanvas
             val scaleX = size.width / 530f
@@ -136,7 +138,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             val spyLift = if (spyTalking) 20f + (sin(t * 5.0) * 2f).toFloat() else 0f
             n.translate(0f, -spyLift)
             n.drawBitmap(layers[5], null, rect, p)
-            if (spyTalking) drawSpySpeech(n, p, t)
+            // Keep the original face intact while the spy lifts to speak.
             n.restore()
             p.color = -1
             n.drawBitmap(layers[6], null, rect, p)
