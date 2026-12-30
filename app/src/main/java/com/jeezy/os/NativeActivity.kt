@@ -90,6 +90,7 @@ class NativeActivity : ComponentActivity() {
             var modelLoading by remember { mutableStateOf(false) }
             var ttsReady by remember { mutableStateOf(false) }
             var offlineVoices by remember { mutableStateOf(emptyList<android.speech.tts.Voice>()) }
+            var voiceRefresh by remember { mutableIntStateOf(0) }
             var selectedVoice by remember { mutableStateOf(prefs.getString("tts_voice", "") ?: "") }
             var selectedSpyVoice by remember { mutableStateOf(prefs.getString("spy_tts_voice", "") ?: "") }
             var activeSpeaker by remember { mutableStateOf("jeezy") }
@@ -99,7 +100,7 @@ class NativeActivity : ComponentActivity() {
                 ttsReady = status == TextToSpeech.SUCCESS
             } }
             DisposableEffect(speech) { onDispose { speech.stop(); speech.shutdown() } }
-            LaunchedEffect(ttsReady, selectedVoice, selectedSpyVoice) {
+            LaunchedEffect(ttsReady, selectedVoice, selectedSpyVoice, voiceRefresh) {
                 if (ttsReady) {
                     val available = speech.voices?.filter { !it.isNetworkConnectionRequired } ?: emptyList()
                     offlineVoices = available.sortedBy { it.name }
@@ -205,7 +206,15 @@ class NativeActivity : ComponentActivity() {
                                 Text("VOICE INPUT", color = Color.White, fontWeight = FontWeight.Bold)
                                 Text("Use VOICE CHAT on the main screen. Android will request microphone access the first time.", color = Color(0xFFB5C0D0))
                                 Text("ON-DEVICE VOICES", color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("Only installed voices reporting no network requirement are shown. Available voice packs are managed by the installed Android speech engine; no ElevenLabs connection is used.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
+                                Text("Installed Android TTS voices work offline. Add more from your device's speech engine, then refresh this list.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = {
+                                        try { startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS")) }
+                                        catch (_: Exception) { startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }
+                                    }) { Text("ADD / IMPORT VOICE PACK") }
+                                    OutlinedButton(onClick = { voiceRefresh++ }) { Text("REFRESH VOICES") }
+                                }
+                                Text("Android manages voice packs. This imports installed TTS voices into Jeezy's selectable voice list; raw audio recordings cannot be installed as TTS voices.", color = Color(0xFF9EACC0), fontSize = 11.sp)
                                 if (offlineVoices.isEmpty()) Text(if (ttsReady) "No offline voices are installed on this device." else "Checking installed speech engines…", color = Color(0xFFE5B85C))
                                 Text("JEEZY CHARACTER VOICE", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 offlineVoices.forEach { voice ->

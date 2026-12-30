@@ -100,8 +100,8 @@ class ChatClient {
         val connection = url.openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
-            connection.connectTimeout = 15000
-            connection.readTimeout = 60000
+            connection.connectTimeout = 10000
+            connection.readTimeout = 45000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
             if (nativeGemini) connection.setRequestProperty("x-goog-api-key", secret)

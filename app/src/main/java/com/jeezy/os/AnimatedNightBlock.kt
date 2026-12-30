@@ -58,26 +58,26 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
         }
         val atlas = requireNotNull(decodedAtlas) { "Unable to decode bundled NPC sprite atlas" }
         fun trimmed(x: Int, y: Int, w: Int, h: Int): Bitmap {
-            val cell = Bitmap.createBitmap(atlas, x, y, w, h)
-            var left = cell.width
-            var top = cell.height
+            var left = w
+            var top = h
             var right = -1
             var bottom = -1
-            for (py in 0 until cell.height) for (px in 0 until cell.width) {
-                if ((cell.getPixel(px, py) ushr 24) > 18) {
+            // Scan the source atlas directly: no intermediate cell allocation.
+            for (py in 0 until h) for (px in 0 until w) {
+                if ((atlas.getPixel(x + px, y + py) ushr 24) > 8) {
                     if (px < left) left = px
                     if (px > right) right = px
                     if (py < top) top = py
                     if (py > bottom) bottom = py
                 }
             }
-            if (right < left || bottom < top) return cell
-            val pad = 2
+            if (right < left || bottom < top) return Bitmap.createBitmap(atlas, x, y, w, h)
+            val pad = 4
             val l = (left - pad).coerceAtLeast(0)
             val t = (top - pad).coerceAtLeast(0)
-            val r = (right + pad + 1).coerceAtMost(cell.width)
-            val b = (bottom + pad + 1).coerceAtMost(cell.height)
-            return Bitmap.createBitmap(cell, l, t, r - l, b - t).also { cell.recycle() }
+            val r = (right + pad + 1).coerceAtMost(w)
+            val b = (bottom + pad + 1).coerceAtMost(h)
+            return Bitmap.createBitmap(atlas, x + l, y + t, r - l, b - t)
         }
         buildList<Bitmap> {
             // Fourteen individual standing characters across the first atlas row.
@@ -206,19 +206,11 @@ private fun drawViseme(n: NativeCanvas, p: Paint, t: Double) {
 }
 
 private fun drawSpySpeech(canvas: NativeCanvas, paint: Paint, time: Double) {
-    val cx = 482f
-    val eyeY = 359f
-    val glance = (sin(time * 2.1) * 1.5).toFloat()
+    // Eyes are already painted into night_spy.svg. Animate only the mouth here.
+    val open = 1.5f + abs(sin(time * 16.0).toFloat()) * 5f
     paint.style = Paint.Style.FILL
-    paint.color = 0xfff4e9d7.toInt()
-    canvas.drawOval(cx - 11f, eyeY - 7f, cx + 1f, eyeY + 8f, paint)
-    canvas.drawOval(cx + 2f, eyeY - 7f, cx + 14f, eyeY + 8f, paint)
-    paint.color = 0xff19191c.toInt()
-    canvas.drawOval(cx - 9f + glance, eyeY - 1f, cx - 4f + glance, eyeY + 6f, paint)
-    canvas.drawOval(cx + 4f + glance, eyeY - 1f, cx + 9f + glance, eyeY + 6f, paint)
     paint.color = 0xff321d1c.toInt()
-    val open = 2f + abs(sin(time * 16.0).toFloat()) * 5f
-    canvas.drawOval(cx - 2f, 370f, cx + 9f, 370f + open, paint)
+    canvas.drawOval(335f, 261f, 346f, 261f + open, paint)
 }
 
 /** Layered, non-graphic background activity. All motion is illustrative. */
@@ -387,22 +379,26 @@ private class StreetFX(private val npcSprites: List<Bitmap>) {
     }
     // Inked, articulated street characters. Coordinates are relative to the soles.
     private fun drawPed(n: NativeCanvas, p: Paint, x: Float, y: Float, scale: Float,
-                        stride: Float, bob: Float, mood: Mood, id: Int, dir: Float) {
+                        stride: Float, bob: Float, mood: Mood, id: Int, dir: Float,
+                        animationFrame: Int = 0) {
         if (npcSprites.isEmpty()) return
-        val spriteIndex = if (mood == Mood.CROSS && (id == 0 || id == 7)) 14 + Math.floorMod(id, 10)
-            else Math.floorMod(id, 14)
+        val spriteIndex = if (mood == Mood.CROSS && (id == 0 || id == 7))
+            14 + Math.floorMod(animationFrame, 10)
+        else Math.floorMod(id, 14)
         val sprite = npcSprites.getOrElse(spriteIndex) { npcSprites[0] }
         // Full-body, hand-illustrated atlas characters replace the old stick-like
         // procedural pedestrians. Stride/bob still drives the existing street loop.
         val height = 58f * scale
         val width = height * sprite.width.toFloat() / sprite.height.toFloat()
-        val sway = stride * .035f
+        val sway = stride * .12f
+        val lean = if (mood == Mood.WALK || mood == Mood.CROSS) stride * .22f else 0f
         p.style = Paint.Style.FILL
         p.color = -1
         p.alpha = 255
         p.isFilterBitmap = true
         n.save()
         n.translate(x + sway, y - bob)
+        n.rotate(lean, 0f, -height * .52f)
         n.scale(dir, 1f)
         val dst = RectF(-width * .5f, -height, width * .5f, 0f)
         n.drawBitmap(sprite, null, dst, p)
@@ -422,7 +418,8 @@ private class StreetFX(private val npcSprites: List<Bitmap>) {
             val bob = abs(stride) * .25f
             p.color = 0x770a1017
             n.drawOval(x-8f,y-2f,x+10f,y+2f,p)
-            drawPed(n, p, x, y, 1.05f, stride, bob, Mood.CROSS, if (j == 0) 0 else 7, 1f)
+            drawPed(n, p, x, y, 1.05f, stride, bob, Mood.CROSS, if (j == 0) 0 else 7, 1f,
+                (t * 9.0).toInt() + j * 3)
             p.color = 0x55c2b9aa
             n.drawOval(x-15f,y-2f,x-7f,y+1f,p)
             if(j==2) {
