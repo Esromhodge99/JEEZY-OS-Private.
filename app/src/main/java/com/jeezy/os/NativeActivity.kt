@@ -170,7 +170,7 @@ class NativeActivity : ComponentActivity() {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = FontFamily.Serif)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems && !voiceStudio && !videoChat && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking, Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 260.dp).fillMaxWidth())
+                        } else if (!settings && !systems && !voiceStudio && !videoChat && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking, Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 290.dp).fillMaxWidth())
                         if (!boot && !settings && !systems && !voiceStudio && !videoChat) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
                             TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
@@ -393,6 +393,26 @@ class NativeActivity : ComponentActivity() {
                                     }
                                 }
                             ) { Text("ASK SPY DIRECTLY") }
+                            // The lower console reflects real session state; it is not a decorative meter.
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = Color(0xFF111B2A),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF354459))
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        Text("BLOCK CONSOLE", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                        Spacer(Modifier.weight(1f))
+                                        Text(if (state.phase == Phase.RUNNING) "THINKING" else if (assistantSpeaking) "SPEAKING" else "STANDBY",
+                                            color = Color(0xFFB5C0D0), fontSize = 10.sp)
+                                    }
+                                    Text("VOICE  " + (if (autoVoice) "ON" else "OFF") + "    /    SPY  " +
+                                        (if (spyTalkEnabled) "ON" else "OFF") + "    /    " + selectedProvider,
+                                        color = Color(0xFFB5C0D0), fontSize = 11.sp)
+                                }
+                            }
                         }
                     }
                 }
