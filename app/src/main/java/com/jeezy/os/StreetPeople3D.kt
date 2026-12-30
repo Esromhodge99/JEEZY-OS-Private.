@@ -71,6 +71,7 @@ internal class StreetPeople3D {
         val hair = 0xff201b20.toInt()
         val shoe = 0xff191c24.toInt()
         val headTurn = if (talking) Math.floorMod(frame, 5) - 2 else 0
+        val lean = if (moving) .07f else 0f
         // Coordinates are in metres; z points toward the camera.
         fun part(cx: Float, h: Float, z: Float, rx: Float, ry: Float, rz: Float, color: Int, tilt: Float = 0f, yaw: Float = 0f) {
             val ct=cos(tilt); val st=sin(tilt)
@@ -78,8 +79,8 @@ internal class StreetPeople3D {
                 val rawX=v.x*rx
                 val yy=v.y*ry
                 val rawZ=v.z*rz
-                val xx=rawX*cos(yaw)-rawZ*sin(yaw)
-                val zz=rawX*sin(yaw)+rawZ*cos(yaw)
+                val xx=rawX
+                val zz=rawZ
                 val py=yy*ct-zz*st
                 val pz=yy*st+zz*ct
                 val rawLx=cx+xx
@@ -103,7 +104,6 @@ internal class StreetPeople3D {
             }
         }
         val step = if (moving) (stride/(7f*scale).coerceAtLeast(1f)).coerceIn(-1f,1f) else 0f
-        val lean = if (moving) .07f else 0f
         // Two-bone sagittal IK: solve the knee from hip and planted foot.
         // The bend is clamped to the reachable leg length.
         for (side in intArrayOf(-1,1)) {
