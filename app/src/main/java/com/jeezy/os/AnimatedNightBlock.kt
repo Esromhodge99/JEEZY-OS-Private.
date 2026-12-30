@@ -322,13 +322,13 @@ private class StreetFX {
             val mood = if (reacting) Mood.REACT else a.mood
             val x = a.x + if(reacting) -a.dir*4f else 0f
             val y = a.y
-            val scale = .55f+(y-260f)*.007f
+            val scale = .64f+(y-260f)*.008f
             val moving = mood == Mood.WALK || mood == Mood.CROSS
             val phase = a.phase * (6.0+i*.43)
             val stride = if(moving) wave(phase)*7f*scale else 0f
             val bob = if(moving) abs(wave(phase))*1.5f*scale else 0f
             p.color=0x66050810; n.drawOval(x-9f*scale,y-2f,x+9f*scale,y+3f*scale,p)
-            drawPed(n, p, x, y, scale * 1.22f, stride, bob, mood, i, a.dir)
+            drawPed(n, p, x, y, scale * 1.30f, stride, bob, mood, i, a.dir)
 
         }
         if (near) chase(n,p,t)
