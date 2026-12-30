@@ -183,7 +183,7 @@ class NativeActivity : ComponentActivity() {
                         } else if (videoChat) {
                             Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("JEEZY / VIDEO CHAT", color = Color(0xFFE5B85C))
-                                NightBlockScene(assistantSpeaking, spySpeaking && spyTalkEnabled)
+                                AnimatedNightBlock(assistantSpeaking, spySpeaking && spyTalkEnabled, reactionFor(turns.lastOrNull { it.role == "user" }?.content ?: ""))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("YOUR FRONT CAMERA")
                                     TextButton(onClick = {
@@ -193,7 +193,7 @@ class NativeActivity : ComponentActivity() {
                                     }) { Text(if (autoVoice) "MIC ON" else "AUTO MIC") }
                                 }
                                 FrontCameraPreview(Modifier.fillMaxWidth().weight(1f))
-                                Text("Local preview only. Video is not sent to the AI.", fontSize = 12.sp)
+                                Text("Face presence is detected locally. Expressions respond to spoken words, not inferred human emotions. Video is not sent to the AI.", fontSize = 12.sp)
                             }
                         } else if (systems) {
                             WorkspaceScreen { task -> prompt = task; systems = false }
@@ -508,5 +508,16 @@ private fun EnkiLoadingRelief(elapsed: Long) {
             n.drawCircle(0f, -78f, 2.5f + kotlin.math.abs(breathe), p)
             n.restore()
         }
+    }
+}
+
+/** Lightweight text cues for the character's own reaction, not a diagnosis of a person. */
+private fun reactionFor(text: String): String {
+    val words = text.lowercase()
+    return when {
+        listOf("sorry", "sad", "hurt", "danger", "angry", "problem", "warning").any { it in words } -> "serious"
+        listOf("thanks", "love", "great", "happy", "nice", "good").any { it in words } -> "warm"
+        "?" in words || listOf("why", "how", "what", "explain").any { it in words } -> "curious"
+        else -> ""
     }
 }
