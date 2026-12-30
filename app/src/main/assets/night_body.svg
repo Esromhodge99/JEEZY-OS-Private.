@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-145 -105 530 440" aria-hidden="true" class="portrait">
+<defs>
+<linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#bc825c"/><stop offset=".38" stop-color="#80513e"/><stop offset=".72" stop-color="#513329"/><stop offset="1" stop-color="#261b1a"/></linearGradient>
+<linearGradient id="shade" x2="0" y2="1"><stop stop-color="#39231f"/><stop offset="1" stop-color="#160f12"/></linearGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+<clipPath id="headclip"><path d="M48 62 Q51 19 120 18 Q189 19 192 62 L198 117 185 177 161 219 133 239 107 239 79 219 55 177 42 117Z"/></clipPath>
+</defs>
+<defs>
+<linearGradient id="hood" x2=".8" y2="1"><stop stop-color="#494b50"/><stop offset=".45" stop-color="#20242c"/><stop offset="1" stop-color="#090d14"/></linearGradient>
+<radialGradient id="hair"><stop stop-color="#343035"/><stop offset=".65" stop-color="#18171c"/><stop offset="1" stop-color="#08090c"/></radialGradient>
+<pattern id="curls" width="17" height="15" patternUnits="userSpaceOnUse"><path d="M2 9 Q0 2 7 2 Q15 3 12 10 Q8 14 5 9" fill="none" stroke="#51464a" stroke-width="1.5" opacity=".65"/></pattern>
+<g id="handOpen"><path d="M-12 20 L-17 5 -22 -9 Q-22 -15 -17 -13 L-9 -3 -11 -25 Q-10 -31 -5 -27 L0 -9 1 -32 Q4 -37 8 -32 L9 -10 13 -27 Q17 -31 20 -26 L18 -7 23 -17 Q28 -20 29 -14 L25 5 Q22 17 12 23Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-7 4 Q4 -1 14 5 M-4 11 Q6 7 15 11" fill="none" stroke="#4b3029" stroke-width="2"/></g>
+<g id="handMad"><path d="M-13 22 Q-21 15 -21 4 L-20 -5 Q-18 -12 -12 -11 Q-8 -11 -6 -6 L-6 -31 Q-6 -39 0 -39 Q6 -39 6 -31 L7 -10 Q12 -17 17 -12 Q22 -14 25 -8 Q30 -7 29 0 L28 10 Q26 20 14 24 Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5" stroke-linejoin="round"/><path d="M-18 -4 Q-12 -9 -6 -3 L3 4 Q7 9 2 12 Q-3 13 -9 7 L-15 4 M8 -9 L9 1 Q13 6 17 2 L17 -8 M18 -8 L19 2 Q23 6 26 2 M-4 -30 Q0 -33 4 -30 L4 -25 Q0 -23 -4 -25Z" fill="none" stroke="#422b25" stroke-width="2" stroke-linecap="round"/></g>
+<g id="handFist"><path d="M-12 22 L-19 2 Q-21 -8 -14 -10 Q-9 -16 -4 -10 Q2 -17 7 -10 Q14 -15 18 -8 Q25 -8 25 1 L23 12 12 23Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-13 -3 L-4 5 5 5 M-4 -9 L-3 -2 M7 -9 L8 -2 M17 -7 L18 0" fill="none" stroke="#422b25" stroke-width="2"/></g>
+</defs>
+<defs>
+<linearGradient id="nightSky" x2="0" y2="1"><stop stop-color="#070b20"/><stop offset=".55" stop-color="#29324a"/><stop offset="1" stop-color="#11151d"/></linearGradient>
+<radialGradient id="moonGlow"><stop stop-color="#d8e8ff" stop-opacity=".5"/><stop offset="1" stop-color="#b3c8ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="truckPaint" x2="0" y2="1"><stop stop-color="#58616b"/><stop offset=".5" stop-color="#252c35"/><stop offset="1" stop-color="#10151d"/></linearGradient>
+</defs>
+
+<g id="bodyRig">
+<path d="M87 192 L153 192 160 219 Q208 223 227 254 L249 331 H-9 L13 254 Q32 223 80 219Z" fill="url(#hood)" stroke="#080c12" stroke-width="4"/>
+<path d="M84 211 Q120 247 156 211 L170 225 Q145 266 120 260 Q95 266 70 225Z" fill="#11151b" stroke="#4a4140" stroke-width="3"/>
+<path d="M85 230 L94 290 M155 230 L146 290" stroke="#858184" stroke-width="3"/><path d="M96 272 L144 272 138 301 102 301Z" fill="#10131a" stroke="#47464a"/><text x="120" y="290" fill="#b9a48a" font-size="12" font-weight="bold" text-anchor="middle">J</text>
+<g id="armL" class="arm"><path d="M28 239 Q1 237 -11 258 L-36 298 Q-42 316 -24 325 Q-10 330 1 312 L38 271Z" fill="url(#hood)" stroke="#0a0c10" stroke-width="4"/><path d="M-27 299 Q-12 289 -4 270 L12 279 -8 314 Q-18 326 -29 317Z" fill="url(#skin)" stroke="#352522" stroke-width="3"/><g class="hand" transform="translate(-26 297)"><use href="#handOpen" class="open"/><use href="#handMad" class="mad"/><use href="#handFist" class="fist"/></g></g>
+<g id="armR" class="arm" transform="translate(240 0) scale(-1 1)"><path d="M28 239 Q1 237 -11 258 L-36 298 Q-42 316 -24 325 Q-10 330 1 312 L38 271Z" fill="url(#hood)" stroke="#0a0c10" stroke-width="4"/><path d="M-27 299 Q-12 289 -4 270 L12 279 -8 314 Q-18 326 -29 317Z" fill="url(#skin)" stroke="#352522" stroke-width="3"/><g class="hand" transform="translate(-26 297)"><use href="#handOpen" class="open"/><use href="#handMad" class="mad"/><use href="#handFist" class="fist"/></g></g>
+</g>
+</svg>

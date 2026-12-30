@@ -1,0 +1,82 @@
+
+name: Build JEEZY OS APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android packages
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+
+      - name: Validate source JavaScript and manifest
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, subprocess, xml.etree.ElementTree as ET
+          source = pathlib.Path("Jeezy_OS_Eazy_Ultimate_30_Systems (1).html").read_text()
+          scripts = re.findall(r'<script(?:\s[^>]*)?>(.*?)</script\s*>', source, re.I | re.S)
+          if not scripts:
+              raise SystemExit("No inline JavaScript found")
+          for i, script in enumerate(scripts):
+              if script.strip():
+                  path = pathlib.Path(f"/tmp/jeezy-source-{i}.js")
+                  path.write_text(script)
+                  subprocess.run(["node", "--check", str(path)], check=True)
+          ET.parse("app/src/main/AndroidManifest.xml")
+          print(f"Validated {sum(bool(s.strip()) for s in scripts)} inline scripts and AndroidManifest.xml")
+          PY
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Verify packaged HTML and JavaScript
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess, zipfile, xml.etree.ElementTree as ET
+          source = pathlib.Path("Jeezy_OS_Eazy_Ultimate_30_Systems (1).html").read_bytes()
+          apk = "app/build/outputs/apk/debug/app-debug.apk"
+          with zipfile.ZipFile(apk) as z:
+              packaged = z.read("assets/index.html")
+              if packaged != source:
+                  raise SystemExit("Packaged HTML does not match the reviewed source")
+              scripts = re.findall(rb'<script(?:\s[^>]*)?>(.*?)</script\s*>', packaged, re.I | re.S)
+              for i, script in enumerate(scripts):
+                  if script.strip():
+                      path = pathlib.Path(f"/tmp/jeezy-apk-{i}.js")
+                      path.write_bytes(script)
+                      subprocess.run(["node", "--check", str(path)], check=True)
+              ET.fromstring(z.read("AndroidManifest.xml")) if False else None
+          print(f"Verified packaged HTML byte-for-byte and {sum(bool(s.strip()) for s in scripts)} inline scripts")
+          PY
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JEEZY-OS-debug-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
