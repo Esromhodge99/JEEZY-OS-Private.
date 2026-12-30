@@ -6,7 +6,19 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 class ChatClient {
-    private fun cleanKey(value: String): String = value.trim().trim('"', 39.toChar()).trim().removePrefix("Bearer ").trim()
+    private fun cleanKey(value: String): String =
+        value.trim().trim('"', 39.toChar()).trim()
+            .removePrefix("Bearer ").trim().trim('"', 39.toChar()).trim()
+
+    // Never send a query-string API key alongside a header credential.
+    private fun chatUrl(endpoint: String): URL {
+        val uri = java.net.URI(endpoint)
+        val query = uri.rawQuery?.split('&')?.filterNot {
+            java.net.URLDecoder.decode(it.substringBefore("="), "UTF-8").equals("key", true)
+        }?.joinToString("&")?.takeIf { it.isNotEmpty() }
+        val base = endpoint.substringBefore('#').substringBefore('?')
+        return URL(base + (query?.let { "?$it" } ?: ""))
+    }
     private fun errorBody(connection: HttpURLConnection, secret: String): String {
         val raw = connection.errorStream?.bufferedReader()?.use { it.readText().take(4096) } ?: ""
         return (if (secret.isNotEmpty()) raw.replace(secret, "[REDACTED]") else raw).takeIf { it.isNotBlank() } ?: "No response body"
@@ -58,28 +70,51 @@ class ChatClient {
     fun send(endpoint: String, model: String, key: String, turns: List<Turn>): String {
         require(ChatRules.validConfig(endpoint, model)) { "Configure an HTTPS chat endpoint and model." }
         val secret = cleanKey(key)
-        require(secret.isNotBlank()) { "Enter your provider API key in Settings." }
-        require(secret.none { it.isWhitespace() || it.isISOControl() }) { "Invalid whitespace in API key; re-enter it in Settings." }
-        val gemini = URL(endpoint).host.equals("generativelanguage.googleapis.com", true)
-        val connection = URL(endpoint).openConnection() as HttpURLConnection
+        require(secret.isNotBlank()) { "No API key saved — add your Gemini key in SETTINGS" }
+        require(secret.none { it.isWhitespace() || it.isISOControl() }) { "Invalid whitespace in API key; re-enter it in SETTINGS." }
+        val url = chatUrl(endpoint)
+        val nativeGemini = url.host.equals("generativelanguage.googleapis.com", true) &&
+            url.path.endsWith(":generateContent")
+        val connection = url.openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 15000
             connection.readTimeout = 60000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
-            if (gemini) connection.setRequestProperty("x-goog-api-key", secret)
+            if (nativeGemini) connection.setRequestProperty("x-goog-api-key", secret)
             else connection.setRequestProperty("Authorization", "Bearer $secret")
-            val messages = JSONArray()
-            ChatRules.bound(turns).forEach {
-                messages.put(JSONObject().put("role", it.role).put("content", it.content))
+            val body: JSONObject
+            if (nativeGemini) {
+                val contents = JSONArray()
+                val system = JSONArray()
+                ChatRules.bound(turns).forEach {
+                    val part = JSONObject().put("text", it.content)
+                    if (it.role == "system") system.put(part)
+                    else contents.put(JSONObject()
+                        .put("role", if (it.role == "assistant") "model" else "user")
+                        .put("parts", JSONArray().put(part)))
+                }
+                body = JSONObject().put("contents", contents)
+                if (system.length() > 0) body.put("systemInstruction", JSONObject().put("parts", system))
+            } else {
+                val messages = JSONArray()
+                ChatRules.bound(turns).forEach {
+                    messages.put(JSONObject().put("role", it.role).put("content", it.content))
+                }
+                body = JSONObject().put("model", model).put("messages", messages).put("stream", false)
             }
-            val body = JSONObject().put("model", model).put("messages", messages).put("stream", false)
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
             if (status !in 200..299) throw IllegalStateException("HTTP $status: ${errorBody(connection, secret)}")
-            val json = connection.inputStream.bufferedReader().use { it.readText() }
-            return JSONObject(json).getJSONArray("choices").getJSONObject(0)
+            val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            if (nativeGemini) {
+                val parts = json.getJSONArray("candidates").getJSONObject(0)
+                    .getJSONObject("content").getJSONArray("parts")
+                return (0 until parts.length()).mapNotNull { parts.optJSONObject(it)?.optString("text") }
+                    .joinToString("")
+            }
+            return json.getJSONArray("choices").getJSONObject(0)
                 .getJSONObject("message").getString("content")
         } finally { connection.disconnect() }
     }
