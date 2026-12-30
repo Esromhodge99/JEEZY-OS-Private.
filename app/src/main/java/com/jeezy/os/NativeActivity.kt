@@ -191,7 +191,7 @@ class NativeActivity : ComponentActivity() {
                                             availableModels = emptyList()
                                             when (provider) {
                                                 "OpenAI" -> { endpoint = "https://api.openai.com/v1/chat/completions"; model = "gpt-6.2-sol" }
-                                                "Gemini" -> { endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"; model = "gemini-2.5-flash" }
+                                                "Gemini" -> { endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"; model = "gemini-3.8-flash" }
                                                 "Grok" -> { endpoint = "https://api.x.ai/v1/chat/completions"; model = "grok-4.7" }
                                                 else -> { endpoint = ""; model = "" }
                                             }
