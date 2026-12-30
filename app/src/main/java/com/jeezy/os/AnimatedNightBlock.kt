@@ -164,3 +164,124 @@ private fun drawReaction(n: NativeCanvas, p: Paint, reaction: String) {
 }
 
 
+
+/** Scene coordinates: far sidewalk y=257..268; road lanes y=278,295;
+ * near sidewalk y=308..324. Coordinates are in the shared 530x440 viewport. */
+private class StreetFX {
+    private val path = android.graphics.Path()
+    private val glow = android.graphics.RadialGradient(0f,0f,1f,0x99ffd18a.toInt(),0x00ffd18a,android.graphics.Shader.TileMode.CLAMP)
+    private val matrix = android.graphics.Matrix()
+    private val lanes = floatArrayOf(278f,295f)
+    private val feet = floatArrayOf(261f,266f,313f,320f)
+    private fun wave(t: Double) = sin(t).toFloat()
+    private fun polygon(n: NativeCanvas,p: Paint,vararg xy: Float) {
+        path.reset(); path.moveTo(xy[0],xy[1])
+        var i=2
+        while(i<xy.size){path.lineTo(xy[i],xy[i+1]); i+=2}
+        path.close(); n.drawPath(path,p)
+    }
+    private fun pool(n: NativeCanvas,p: Paint,x: Float,y: Float,w: Float,h: Float) {
+        matrix.reset(); matrix.setScale(w,h); matrix.postTranslate(x,y)
+        glow.setLocalMatrix(matrix); p.shader=glow
+        n.drawOval(x-w,y-h,x+w,y+h,p); p.shader=null
+    }
+    fun lighting(n: NativeCanvas,p: Paint,t: Double) {
+        p.style=Paint.Style.FILL
+        for(i in 0..8) {
+            val x=20f+i*57f; val y=if(i%2==0) 147f else 190f
+            p.color=if(wave(t*2.1+i*2.0)>-.93f) 0x55ffc06b else 0x228e6741
+            n.drawRect(x,y,x+12f,y+16f,p)
+        }
+        p.color=-1; pool(n,p,62f,274f,40f,8f); pool(n,p,435f,299f,54f,10f)
+    }
+    fun ufo(n: NativeCanvas,p: Paint,t: Double) {
+        val x=405f+wave(t*.32)*36f; val y=76f+wave(t*.7)*5f
+        p.color=0x1596e5ff
+        polygon(n,p,x-12f,y+16f,x+12f,y+16f,x+42f,y+94f,x-42f,y+94f)
+        polygon(n,p,x-8f,y+17f,x+8f,y+17f,x+25f,y+84f,x-25f,y+84f)
+        p.color=0xff899aa8.toInt(); n.drawOval(x-35f,y,x+35f,y+24f,p)
+        p.color=0xffd8e6e8.toInt(); n.drawOval(x-19f,y-13f,x+19f,y+12f,p)
+        p.color=0xffb8f3ff.toInt()
+        for(i in 0..4) n.drawCircle(x-24f+i*12f,y+11f,2f,p)
+    }
+    fun people(n: NativeCanvas,p: Paint,t: Double) {
+        p.style=Paint.Style.FILL
+        for(i in feet.indices) {
+            val y=feet[i]; val scale=.55f+(y-260f)*.007f
+            val u=(t*(.035+i*.004)+i*.23)%2.0
+            val q=if(u<1) u else 2-u
+            val eased=(q*q*(3-2*q)).toFloat()
+            val x=12f+eased*500f; val phase=t*7.0+i
+            val bob=abs(wave(phase))*1.5f*scale; val stride=wave(phase)*7f*scale
+            p.color=0x66050810; n.drawOval(x-9f*scale,y-2f,x+9f*scale,y+3f*scale,p)
+            p.color=0xff18212d.toInt()
+            n.drawRoundRect(x-5f*scale+stride,y-19f*scale,x-1f*scale+stride,y,2f,2f,p)
+            n.drawRoundRect(x+1f*scale-stride,y-19f*scale,x+5f*scale-stride,y,2f,2f,p)
+            p.color=if(i%2==0) 0xff46566b.toInt() else 0xff694b43.toInt()
+            n.drawRoundRect(x-7f*scale,y-35f*scale-bob,x+7f*scale,y-17f*scale-bob,3f,3f,p)
+            p.color=0xff303847.toInt()
+            n.drawRoundRect(x-10f*scale-stride*.5f,y-33f*scale-bob,x-6f*scale-stride*.5f,y-19f*scale-bob,2f,2f,p)
+            n.drawRoundRect(x+6f*scale+stride*.5f,y-33f*scale-bob,x+10f*scale+stride*.5f,y-19f*scale-bob,2f,2f,p)
+            p.color=0xffa4785b.toInt(); n.drawCircle(x,y-41f*scale-bob,6f*scale,p)
+            p.color=0xff191b22.toInt(); n.drawArc(x-7f*scale,y-48f*scale-bob,x+7f*scale,y-35f*scale-bob,180f,180f,true,p)
+        }
+        val a=(t%42.0).toFloat()-18f
+        if(a in 0f..2.2f) {
+            val wind=if(a<.7f) a/.7f else 0f
+            val hit=if(a>=.7f && a<1f) 1f else 0f
+            val recoil=if(a>=1f) ((a-1f)/1.2f).coerceIn(0f,1f) else 0f
+            val x=110f; val y=318f
+            p.color=0xff34303a.toInt()
+            n.drawRoundRect(x-7f-wind*3f,y-27f,x+4f-wind*3f,y-9f,3f,3f,p)
+            n.drawCircle(x-2f-wind*3f,y-32f,5f,p)
+            n.drawRoundRect(x+12f+recoil*9f,y-27f,x+23f+recoil*9f,y-9f,3f,3f,p)
+            n.drawCircle(x+17f+recoil*9f,y-32f,5f,p)
+            p.strokeWidth=3f; n.drawLine(x+1f,y-23f,x+7f+hit*9f-wind*7f,y-26f,p)
+            n.drawLine(x-4f,y-10f,x-7f,y,p); n.drawLine(x+2f,y-10f,x+5f,y,p)
+            n.drawLine(x+15f+recoil*9f,y-10f,x+13f+recoil*12f,y,p)
+            n.drawLine(x+21f+recoil*9f,y-10f,x+25f+recoil*12f,y,p)
+            if(hit>0f) { p.color=0xaaffcf88.toInt(); n.drawCircle(x+13f,y-25f,4f,p) }
+            if(recoil>0f) { p.color=0x66c5b6a0; n.drawOval(x+16f,y-4f,x+29f+recoil*8f,y+2f,p) }
+        }
+    }
+    fun traffic(n: NativeCanvas,p: Paint,t: Double,foreground: Boolean) {
+        val lane=if(foreground) 1 else 0; val y=lanes[lane]
+        for(i in 0..1) {
+            val bus=i==1; val w=if(bus) 94f else 55f; val h=if(bus) 23f else 13f
+            val x=((t*(if(bus) 24 else 36)+i*277+lane*151)%760).toFloat()-110f
+            n.save(); n.translate(x,y+wave(t*5+i)*.65f)
+            p.style=Paint.Style.FILL
+            p.color=0xff263442.toInt(); n.drawRoundRect(0f,-h,w,0f,4f,4f,p)
+            p.color=0xff536574.toInt()
+            if(bus) { n.drawRect(3f,-h-3f,w-3f,-h,p); n.drawRect(14f,-h-5f,38f,-h-3f,p) }
+            else n.drawRoundRect(11f,-h-7f,39f,-h+2f,4f,4f,p)
+            p.color=0xff172b3b.toInt()
+            if(bus) for(j in 0..6) n.drawRect(5f+j*12f,-h+2f,14f+j*12f,-h+11f,p)
+            else n.drawRoundRect(15f,-h-5f,35f,-h+1f,2f,2f,p)
+            p.color=0xff10151c.toInt()
+            n.drawCircle(10f,0f,4f,p); n.drawCircle(w-10f,0f,4f,p)
+            p.color=0xff71808a.toInt()
+            n.drawCircle(10f,0f,1.7f,p); n.drawCircle(w-10f,0f,1.7f,p)
+            p.color=0xffefbc73.toInt(); n.drawRect(w-3f,-h+3f,w,-h+7f,p)
+            p.color=0xffd74e48.toInt(); n.drawRect(0f,-h+3f,3f,-h+7f,p)
+            p.color=0x22ffe3a0
+            polygon(n,p,w,-h+3f,w+29f,2f,w+13f,4f,w,-h+7f)
+            p.color=-1; pool(n,p,w+5f,3f,22f,4f)
+            n.restore()
+        }
+    }
+    fun rain(n: NativeCanvas,p: Paint,t: Double) {
+        p.style=Paint.Style.STROKE
+        val gust=wave(t*.45)*5f
+        for(layer in 0..2) {
+            p.color=when(layer){0->0x338da6bd;1->0x559fb6c9;else->0x669bb2c8}
+            p.strokeWidth=.45f+layer*.25f
+            for(i in 0 until 42) {
+                val x=((i*79+layer*43+t*(18+layer*8))%570).toFloat()-20f
+                val y=((i*47+layer*71+t*(85+layer*24))%450).toFloat()
+                n.drawLine(x,y,x-3f-gust,y+7f+layer*3f,p)
+            }
+        }
+        p.style=Paint.Style.FILL
+    }
+}
