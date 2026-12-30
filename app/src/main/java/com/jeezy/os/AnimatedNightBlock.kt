@@ -173,20 +173,23 @@ private fun drawPedestrian(
 }
 
 private fun drawSpySpeech(canvas: NativeCanvas, paint: Paint, time: Double) {
+    // Keep the original lookout artwork and trash-can occlusion intact. Only animate
+    // the visible eyes/mouth area, with a small upward chin lift during his line.
     val lift = (1f - cos((time * 4.2).toFloat())) * 5.5f
     val cx = 482f
-    val cy = 354f - lift
-    paint.color = 0xff80513e.toInt()
-    canvas.drawOval(cx - 13f, cy - 18f, cx + 13f, cy + 13f, paint)
-    paint.color = 0xff171c28.toInt()
-    canvas.drawArc(cx - 16f, cy - 23f, cx + 16f, cy + 7f, 180f, 180f, true, paint)
+    val faceY = 355f - lift
+    paint.style = Paint.Style.FILL
     paint.color = 0xfff4e9d7.toInt()
-    canvas.drawOval(cx - 10f, cy - 5f, cx - 1f, cy + 5f, paint)
-    canvas.drawOval(cx + 1f, cy - 5f, cx + 10f, cy + 5f, paint)
+    canvas.drawOval(cx - 10f, faceY - 5f, cx - 1f, faceY + 4f, paint)
+    canvas.drawOval(cx + 1f, faceY - 5f, cx + 10f, faceY + 4f, paint)
     paint.color = 0xff17191c.toInt()
-    canvas.drawCircle(cx - 5f, cy, 2.5f, paint)
-    canvas.drawCircle(cx + 5f, cy, 2.5f, paint)
+    canvas.drawCircle(cx - 5f, faceY, 2.5f, paint)
+    canvas.drawCircle(cx + 5f, faceY, 2.5f, paint)
     paint.color = 0xff2a1215.toInt()
-    val mouthOpen = 2f + (sin(time * 17.0).toFloat().absoluteValue * 4f)
-    canvas.drawOval(cx - 4f, cy + 7f, cx + 4f, cy + 7f + mouthOpen, paint)
+    val mouthOpen = 1.5f + (sin(time * 17.0).toFloat().absoluteValue * 4f)
+    canvas.drawOval(cx - 4f, faceY + 5f, cx + 4f, faceY + 5f + mouthOpen, paint)
+    paint.color = 0xffd7a66b.toInt()
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = 1f
+    canvas.drawArc(cx - 12f, faceY - 12f, cx + 12f, faceY + 13f, 205f, 130f, false, paint)
 }
