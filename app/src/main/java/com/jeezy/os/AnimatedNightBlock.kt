@@ -75,6 +75,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             fx.actors(n,p,cycle)
             streetMotion.progress = ((cycle % 2.0) / 2.0).toFloat()
             streetMotion.draw(n)
+            fx.atmosphere(n,p,cycle)
             fx.rain(n,p,cycle)
             // Spy stays tucked behind the same trash can at the original right edge.
             // The optional speech reaction only lifts his head a few pixels smoothly.
@@ -224,7 +225,7 @@ private class StreetFX {
                 routeTime < 19.0 -> .82f
                 else -> .82f + ((routeTime - 19.0) / 16.0).toFloat() * .18f
             }
-            val x = if (direction > 0) -18f + progress * 566f else 548f - progress * 566f
+            val baseX = if (direction > 0) -18f + progress * 566f else 548f - progress * 566f
             val idle = routeTime >= 14.0 && routeTime < 19.0
             val phase=t*(6.0+i*.55)+i
             val bob=if(idle) 0f else abs(wave(phase))*1.5f*scale; val stride=if(idle) 0f else wave(phase)*7f*scale
@@ -354,6 +355,28 @@ private class StreetFX {
             p.color=-1; pool(n,p,w+5f,3f,22f,4f)
             n.restore()
         }
+    }
+    fun atmosphere(n: NativeCanvas, p: Paint, t: Double) {
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = .7f
+        for (i in 0 until 24) {
+            val q = ((t * .65 + i * .173) % 1.0).toFloat()
+            val x = ((i * 83 + 29) % 530).toFloat()
+            val y = 326f + (i * 17 % 37)
+            p.color = ((75f * (1f-q)).toInt() shl 24) or 0x00c0d5e5
+            val w = 2f + q * 10f
+            n.drawOval(x-w,y-w*.22f,x+w,y+w*.22f,p)
+        }
+        p.style = Paint.Style.FILL
+        for (i in 0 until 8) {
+            val q = ((t * .19 + i * .127) % 1.0).toFloat()
+            val x = 38f + i * 2f + sin(t + i).toFloat() * 5f
+            p.color = ((34f * (1f-q)).toInt() shl 24) or 0x00c6d9e5
+            n.drawOval(x-3f-q*7f,325f-q*24f,x+3f+q*7f,329f-q*24f,p)
+        }
+        p.color = ((22 + 10 * sin(t * 1.7)).toInt() shl 24) or 0x005cecff
+        n.drawOval(373f,154f,443f,168f,p)
+        p.style = Paint.Style.FILL
     }
     fun rain(n: NativeCanvas,p: Paint,t: Double) {
         p.style=Paint.Style.STROKE
