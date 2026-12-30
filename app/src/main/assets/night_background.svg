@@ -49,15 +49,6 @@
 <!-- traffic layer -->
 <g id="traffic"></g><g id="chase"></g><g id="cornerCrew"></g><g id="walkers"></g>
 <!-- lookout behind foreground trash can -->
-<g id="watcher" transform="translate(337 252)">
-<ellipse cx="5" cy="50" rx="20" ry="6" fill="#080c12" opacity=".7"/>
-<path d="M-12 43Q-17 24-9 12L11 10Q23 18 22 44Z" fill="url(#coat3)" stroke="#111722" stroke-width="2"/>
-<path d="M-15 4Q-20-18 0-22Q21-22 20 1L14 18-10 17Z" fill="#171c28" stroke="#090d16" stroke-width="3"/>
-<path d="M-12-3Q0-11 14-3l-1 18-10 8-11-7z" fill="url(#skin)" stroke="#342421" stroke-width="2"/>
-<g class="lookoutEyes"><ellipse cx="-5" cy="2" rx="6" ry="8" fill="#f4e9d7"/><ellipse cx="8" cy="2" rx="6" ry="8" fill="#f4e9d7"/><g fill="#19191c"><ellipse cx="-7" cy="3" rx="2.5" ry="4"/><ellipse cx="6" cy="3" rx="2.5" ry="4"/></g><g fill="white"><circle cx="-8" cy="1" r="1"/><circle cx="5" cy="1" r="1"/></g></g>
-<path d="M-11-8l9 3m4 0 10-4" stroke="#23191b" stroke-width="2"/><path id="spyMouth" d="M-2 16q5-3 9 0" stroke="#321d1c" fill="none" stroke-width="2"/>
-</g>
-<g id="trashCan" transform="translate(319 255)"><ellipse cx="18" cy="43" rx="24" ry="5" fill="#090d14" opacity=".7"/><path d="M0 5h37l-4 36q-14 5-29 0z" fill="url(#bin3)" stroke="#10191e" stroke-width="2"/><path d="M4 9l3 29m5-28 1 30m7-30v31m8-31-2 30m7-30-3 28" stroke="#7b8989" opacity=".5"/><ellipse cx="18" cy="5" rx="21" ry="5" fill="#59676a" stroke="#172127" stroke-width="2"/><ellipse cx="18" cy="4" rx="15" ry="2.5" fill="#111b20"/><path d="M9 0l4-4h10l4 4" stroke="#687778" fill="none" stroke-width="2"/></g>
 <g class="wind" stroke="#c5d6e6" fill="none" opacity=".25"><path d="M-130 110q30-8 59-2m270 14q29-7 54-3 M-100 250q30-8 60-3"/></g>
 </g>
 
