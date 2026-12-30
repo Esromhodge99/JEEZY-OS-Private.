@@ -287,14 +287,16 @@ class NativeActivity : ComponentActivity() {
                     }
                 }
             }
-            var turns by remember { mutableStateOf(emptyList<Turn>()) }
+            var turns by remember { mutableStateOf(ChatHistoryStore.load(prefs)) }
+            SideEffect { ChatHistoryStore.save(prefs, turns) }
+            var streamingReply by remember { mutableStateOf("") }
             var lastQuestion by remember { mutableStateOf("") }
             val retryLastQuestion: () -> Unit = {
                 if (lastQuestion.isNotBlank() && state.phase != Phase.RUNNING) {
                     state = state.start()
                     requestStartedAt = android.os.SystemClock.elapsedRealtime()
                     activeSpeaker = "jeezy"
-                    val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy, the user's personal Bronx-born street-smart AI character inside JEEZY OS. Keep your voice confident, witty, direct and natural. Remember the conversation context supplied in the messages. Do not claim to perform actions you cannot perform.")) + turns, limit = 19)
+                    val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy: confident, witty, direct. Use conversation context. Never claim actions you did not perform.")) + turns, limit = 19)
                     val url = endpoint; val selected = model; val token = key
                     request = scope.launch {
                         try {
@@ -325,7 +327,7 @@ class NativeActivity : ComponentActivity() {
                                         state = state.start()
                                         requestStartedAt = android.os.SystemClock.elapsedRealtime()
                                         activeSpeaker = "jeezy"
-                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy, the user's personal Bronx-born street-smart AI character inside JEEZY OS. Keep your voice confident, witty, direct and natural. Do not claim to perform actions you cannot perform.")) + turns, limit = 19)
+                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy: confident, witty, direct. Use conversation context. Never claim actions you did not perform.")) + turns, limit = 19)
                                         val url = endpoint; val selected = model; val token = key
                                         request = scope.launch {
                                             try {
@@ -564,7 +566,8 @@ class NativeActivity : ComponentActivity() {
                                 Text("API key is encrypted with Android Keystore on this device.", color = Color(0xFFE5B85C), fontSize = 11.sp)
                             }
                         } else {
-                            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                            Column(Modifier.weight(1f).fillMaxWidth()) {
+                              Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                                 turns.forEach { turn ->
                                     val isUser = turn.role == "user"
                                     val isSpy = turn.content.startsWith("SPY:")
@@ -582,7 +585,11 @@ class NativeActivity : ComponentActivity() {
                                         }
                                     }
                                 }
+                                if (streamingReply.isNotBlank()) Surface(Modifier.fillMaxWidth(.92f), color = Color(0xFF172334), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) {
+                                    Column(Modifier.padding(12.dp)) { Text("JEEZY · LIVE", color = Color(0xFFE5B85C), fontSize = 10.sp, fontWeight = FontWeight.Bold); Text(streamingReply, color = Color.White, fontSize = 14.sp) }
+                                }
                                 Text(state.phase.name + if (state.message.isNotEmpty()) ": " + state.message else "", color = Color(0xFFB5C0D0))
+                              }
                             }
                             photo?.let { image ->
                                 Image(image.asImageBitmap(), "Camera snapshot", Modifier.height(90.dp))
@@ -592,33 +599,18 @@ class NativeActivity : ComponentActivity() {
                                 ((telemetryNow - requestStartedAt).coerceAtLeast(0L) / 1000L) else 0L
                             val lastReplyPreview = turns.lastOrNull { it.role == "assistant" }?.content
                                 ?.replace("\n", " ")?.take(118) ?: "No response yet"
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = Color(0xFF101B29),
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF34475D))
-                            ) {
-                                Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                        Text("SESSION TELEMETRY", color = Color(0xFFE5B85C), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                        Spacer(Modifier.weight(1f))
-                                        Text(if (state.phase == Phase.RUNNING) "%02d:%02d".format(elapsedSeconds / 60, elapsedSeconds % 60) else state.phase.name,
-                                            color = if (state.phase == Phase.RUNNING) Color(0xFF8FD6A8) else Color(0xFFB5C0D0), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                        Text(if (fallbackModel.isNotBlank()) "BACKUP MODEL READY" else "NO BACKUP MODEL",
-                                            color = if (fallbackModel.isNotBlank()) Color(0xFF9EC9F1) else Color(0xFF9AA7B8), fontSize = 10.sp)
-                                        Spacer(Modifier.weight(1f))
-                                        Text(if (state.phase == Phase.ERROR) "RETRY NEEDED" else if (state.phase == Phase.RUNNING) "WAITING FOR RESPONSE" else "LINK IDLE",
-                                            color = if (state.phase == Phase.ERROR) Color(0xFFE6A06A) else Color(0xFF9AA7B8), fontSize = 10.sp)
-                                    }
-                                    Text("LATEST  $lastReplyPreview", color = Color(0xFFCAD3DF), fontSize = 11.sp, maxLines = 1)
+                            Surface(Modifier.fillMaxWidth(), color = Color(0xFF101B29), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF34475D))) {
+                                Row(Modifier.padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Text("SESSION", color = Color(0xFFE5B85C), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text(if (state.phase == Phase.RUNNING) "%02d:%02d".format(elapsedSeconds / 60, elapsedSeconds % 60) else state.phase.name, color = if (state.phase == Phase.RUNNING) Color(0xFF8FD6A8) else Color(0xFFB5C0D0), fontSize = 10.sp, maxLines = 1)
                                     if (state.message.startsWith("Auth error (401)")) {
-                                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                            Text("Auth error (401) — open Settings", color = Color(0xFFE6A06A), fontSize = 10.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                                            TextButton(enabled = lastQuestion.isNotBlank() && state.phase != Phase.RUNNING, onClick = retryLastQuestion) { Text("RETRY", fontSize = 10.sp) }
-                                        }
-                                    } else if (state.message.isNotBlank()) Text(state.message.take(110), color = Color(0xFFE6A06A), fontSize = 10.sp, maxLines = 1)
+                                        Text("Auth error (401) — open Settings", color = Color(0xFFE6A06A), fontSize = 10.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                        TextButton(contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp), onClick = retryLastQuestion) { Text("RETRY", fontSize = 9.sp) }
+                                    } else {
+                                        Text(if (fallbackModel.isNotBlank()) "BACKUP READY" else "NO BACKUP", color = Color(0xFF9AA7B8), fontSize = 9.sp, maxLines = 1)
+                                        Spacer(Modifier.weight(1f))
+                                        if (state.message.isNotBlank()) Text(state.message.take(48), color = Color(0xFFE6A06A), fontSize = 9.sp, maxLines = 1)
+                                    }
                                 }
                             }
                             OutlinedTextField(value = prompt, onValueChange = { prompt = it }, label = { Text("Talk to Jeezy") }, modifier = Modifier.fillMaxWidth(),
@@ -629,7 +621,7 @@ class NativeActivity : ComponentActivity() {
                                     unfocusedContainerColor = Color(0xFF111B2A), focusedLabelColor = Color(0xFFFFD477), unfocusedLabelColor = Color(0xFFB5C0D0)))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                OutlinedButton(modifier = Modifier.weight(1f).height(40.dp), onClick = {
+                                OutlinedButton(modifier = Modifier.weight(1f).height(40.dp), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp), onClick = {
                                     if (autoVoice) autoVoice = false
                                     else if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) autoVoice = true
                                     else speechPermission.launch(android.Manifest.permission.RECORD_AUDIO)
@@ -638,7 +630,7 @@ class NativeActivity : ComponentActivity() {
                                     spyTalkEnabled = !spyTalkEnabled
                                     prefs.edit().putBoolean("spy_talk", spyTalkEnabled).apply()
                                 }) { ToggleDotLabel("SPY", spyTalkEnabled) }
-                                OutlinedButton(modifier = Modifier.weight(1.15f).height(40.dp), onClick = {
+                                OutlinedButton(modifier = Modifier.weight(1.15f).height(40.dp), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp), onClick = {
                                     if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) videoChat = true
                                     else cameraPermission.launch(android.Manifest.permission.CAMERA)
                                 }) { Text("VIDEO CHAT", maxLines = 1, softWrap = false, fontSize = 10.sp) }
@@ -660,7 +652,7 @@ class NativeActivity : ComponentActivity() {
                                         activeSpeaker = "jeezy"
                                         state = state.start()
                                         requestStartedAt = android.os.SystemClock.elapsedRealtime()
-                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy, the user's personal Bronx-born street-smart AI character inside JEEZY OS. Keep your voice confident, witty, direct and natural. Remember the conversation context supplied in the messages. Do not claim to perform actions you cannot perform.")) + turns, limit = 19)
+                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy: confident, witty, direct. Use conversation context. Never claim actions you did not perform.")) + turns, limit = 19)
                                         val url = endpoint
                                         val selected = model
                                         val token = key
@@ -759,7 +751,7 @@ private fun ToggleDotLabel(label: String, enabled: Boolean) {
         Canvas(Modifier.size(7.dp)) {
             drawCircle(if (enabled) Color(0xFF70D69A) else Color(0xFF778392))
         }
-        Text("$label  ${if (enabled) "ON" else "OFF"}")
+        Text("$label  ${if (enabled) "ON" else "OFF"}", maxLines = 1, softWrap = false, fontSize = 9.sp)
     }
 }
 
