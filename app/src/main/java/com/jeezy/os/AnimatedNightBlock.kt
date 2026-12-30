@@ -72,9 +72,10 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             val t = (top - pad).coerceAtLeast(0)
             val r = (right + pad + 1).coerceAtMost(cell.width)
             val b = (bottom + pad + 1).coerceAtMost(cell.height)
-            return Bitmap.createBitmap(cell, l, t, r - l, b - t)
+            return Bitmap.createBitmap(cell, l, t, r - l, b - t).also { cell.recycle() }
         }
         buildList {
+            // Fourteen individual standing characters across the first atlas row.
             val topSlots = 14
             val topWidth = atlas.width / topSlots
             repeat(topSlots) { i ->
@@ -82,12 +83,13 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
                 val w = if (i == topSlots - 1) atlas.width - x else topWidth
                 add(trimmed(x, 0, w, 318))
             }
-            val lowerSlots = 12
-            val lowerWidth = atlas.width / lowerSlots
-            repeat(lowerSlots) { i ->
-                val x = i * lowerWidth
-                val w = if (i == lowerSlots - 1) atlas.width - x else lowerWidth
-                add(trimmed(x, 520, w, 292))
+            // Ten action poses in the second row are used by the running chase group.
+            val runSlots = 10
+            val runWidth = atlas.width / runSlots
+            repeat(runSlots) { i ->
+                val x = i * runWidth
+                val w = if (i == runSlots - 1) atlas.width - x else runWidth
+                add(trimmed(x, 318, w, 210))
             }
         }.also { atlas.recycle() }
     }
@@ -382,7 +384,9 @@ private class StreetFX(private val npcSprites: List<Bitmap>) {
     private fun drawPed(n: NativeCanvas, p: Paint, x: Float, y: Float, scale: Float,
                         stride: Float, bob: Float, mood: Mood, id: Int, dir: Float) {
         if (npcSprites.isEmpty()) return
-        val sprite = npcSprites[Math.floorMod(id, npcSprites.size)]
+        val spriteIndex = if (mood == Mood.CROSS && (id == 0 || id == 7)) 14 + Math.floorMod(id, 10)
+            else Math.floorMod(id, 14)
+        val sprite = npcSprites.getOrElse(spriteIndex) { npcSprites[0] }
         // Full-body, hand-illustrated atlas characters replace the old stick-like
         // procedural pedestrians. Stride/bob still drives the existing street loop.
         val height = 58f * scale
