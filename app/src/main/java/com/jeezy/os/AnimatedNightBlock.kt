@@ -126,7 +126,7 @@ private fun drawUfo(canvas: NativeCanvas, paint: Paint, time: Double) {
     canvas.drawOval(x - 19f, y - 13f, x + 19f, y + 12f, paint)
     paint.color = 0xffb8f3ff.toInt()
     for (i in 0..4) canvas.drawCircle(x - 24f + i * 12f, y + 11f, 2.1f, paint)
-    paint.color = 0x88f5d995.toInt()
+    paint.color = 0x88f5d995.toInt().toInt()
     canvas.drawOval(x - 27f, y + 18f, x + 27f, y + 25f, paint)
 }
 
