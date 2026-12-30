@@ -486,17 +486,20 @@ private class StreetFX {
                 n.drawLine(x,y,x-3f-gust,y+7f+layer*3f,p)
             }
         }
-        // Short ballistic splash arcs at ground contact; no persistent allocations.
+        // Analytic 3D ballistic droplets: gravity, ground contact and damped
+        // rebound. Evaluate from scene time so pause/replay never changes the result.
         p.style=Paint.Style.STROKE; p.strokeWidth=.65f
         for (i in 0 until 28) {
             val age=((t*1.8+i*.137)%1.0).toFloat()
             val x=((i*83+31)%530).toFloat()
             val y=315f+(i*17%20)
-            val dx=2.5f*age
-            val h=(5f*age-5f*age*age)
             p.color=(((100*(1f-age)).toInt()) shl 24) or 0x00c7d9e6
-            n.drawLine(x-dx,y-h,x-dx-.7f,y-h+.6f,p)
-            n.drawLine(x+dx,y-h,x+dx+.7f,y-h+.6f,p)
+            for (side in -1..1 step 2) {
+                val drop = engine.splash(age, side, i)
+                val px = x + drop.x + drop.z * .3f
+                val py = y - drop.y + drop.z * .15f
+                n.drawLine(px,py,px-side*.7f,py+.6f,p)
+            }
         }
         p.style=Paint.Style.FILL
     }
@@ -666,6 +669,28 @@ private class DistrictArt {
  * vehicle positions and dimensions. This is not a GPU or rigid-body engine.
  */
 internal class JeezySceneEngine {
+    /** Scene-space 3D position; y is height above the ground. */
+    data class Point(val x: Float, val y: Float, val z: Float)
+
+    /** Ballistic flight followed by a damped ground rebound, in scene units. */
+    fun splash(age: Float, side: Int, seed: Int): Point {
+        val t = age.coerceIn(0f, 1f)
+        val vx = side * (2.2f + (seed % 5) * .22f)
+        val vz = ((seed % 3) - 1) * .45f
+        val vy = 4.8f + (seed % 4) * .2f
+        val gravity = 12f
+        val impact = 2f * vy / gravity
+        val flight = t.coerceAtMost(impact)
+        val rebound = (t - impact).coerceAtLeast(0f)
+        val height = if (rebound == 0f) {
+            vy * flight - .5f * gravity * flight * flight
+        } else {
+            (.35f * vy * rebound - .5f * gravity * rebound * rebound).coerceAtLeast(0f)
+        }
+        val slide = flight + rebound * .45f
+        return Point(vx * slide, height, vz * slide)
+    }
+
     data class Vehicle(val kind: Int, val x: Float, val width: Float,
                        val height: Float, val scale: Float)
 
