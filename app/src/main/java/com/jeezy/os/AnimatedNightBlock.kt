@@ -220,7 +220,7 @@ private class StreetFX {
     // Check the entire crossing interval, not just the instant of departure.
     private fun crossingClear(start: Double, duration: Double): Boolean {
         for (sample in 0..20) {
-            val time = start + duration * sample / 20.0
+            val time = ((start + duration * sample / 20.0) % 210.0 + 210.0) % 210.0
             for (lane in 0..1) for (i in 0..2) {
                 val kind = (i + lane * 2) % 4
                 val speed = if (kind == 0) 24 else 34
@@ -267,9 +267,9 @@ private class StreetFX {
                 else reserved - (slot * 35.0 - 4 * 5.3)
             return when {
                 phase < 8 -> walk(-20f,243f,phase/8)
+                crossAt.isInfinite() && phase >= 25 -> walk(243f,560f,(phase-25)/10,264f)
                 phase < crossAt -> Ped(243f,264f,1f,Mood.WAIT,t+i)
                 phase < crossAt + 5 -> Ped(243f,264f+54f*((phase-crossAt)/5).toFloat(),1f,Mood.CROSS,t+i)
-                crossAt.isInfinite() -> Ped(243f,264f,1f,Mood.WAIT,t+i)
                 phase < crossAt + 7 -> Ped(243f,318f,1f,Mood.PHONE,t+i)
                 else -> walk(243f,560f,(phase-crossAt-7)/(35-crossAt-7),318f)
             }
