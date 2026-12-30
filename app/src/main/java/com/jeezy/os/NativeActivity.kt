@@ -34,6 +34,10 @@ import kotlinx.coroutines.*
 import android.content.pm.PackageManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import kotlin.math.sqrt
 
 class NativeActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -70,6 +74,9 @@ class NativeActivity : ComponentActivity() {
             var videoChat by remember { mutableStateOf(false) }
             var facePresent by remember { mutableStateOf(false) }
             var autoVoice by remember { mutableStateOf(false) }
+            var crowdMicEnabled by remember { mutableStateOf(prefs.getBoolean("crowd_mic_hearing", false)) }
+            var crowdLoudness by remember { mutableFloatStateOf(0f) }
+            var crowdScreamUntil by remember { mutableLongStateOf(0L) }
             var autoMessage by remember { mutableStateOf("") }
             var knowledge by remember { mutableStateOf(KnowledgeLibrary.read(this@NativeActivity)) }
             var knowledgeStatus by remember { mutableStateOf("") }
@@ -85,6 +92,9 @@ class NativeActivity : ComponentActivity() {
                 if (granted) autoVoice = true
                 else state = ChatState(Phase.ERROR, "Microphone permission is required for voice input")
             }
+            val crowdMicPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted) { crowdMicEnabled = true; prefs.edit().putBoolean("crowd_mic_hearing", true).apply() } else crowdMicEnabled = false
+            }
             val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 if (granted) videoChat = true
                 else state = ChatState(Phase.ERROR, "Camera permission is required for camera capture")
@@ -95,6 +105,7 @@ class NativeActivity : ComponentActivity() {
             var voiceStudio by remember { mutableStateOf(false) }
             var spyTalkEnabled by remember { mutableStateOf(prefs.getBoolean("spy_talk", false)) }
             var crowdDensity by remember { mutableStateOf(prefs.getString("crowd_density", "Block") ?: "Block") }
+            var reducedMotion by remember { mutableStateOf(prefs.getBoolean("reduced_motion", runCatching { android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false))) }
             var voiceOutputEnabled by remember { mutableStateOf(prefs.getBoolean("voice_output", true)) }
             var selectedProvider by remember { mutableStateOf(prefs.getString("provider", "OpenAI") ?: "OpenAI") }
             var availableModels by remember { mutableStateOf(emptyList<String>()) }
@@ -140,6 +151,23 @@ class NativeActivity : ComponentActivity() {
                         ?: available.firstOrNull()
                     if (spyChoice != null && selectedSpyVoice.isBlank()) selectedSpyVoice = spyChoice.name
                     speech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onAudioAvailable(utteranceId: String?, audio: ByteArray?) {
+                            if (audio == null || audio.size < 2) return
+                            var sum = 0.0
+                            var samples = 0
+                            var i = 0
+                            while (i + 1 < audio.size) {
+                                val sample = ((audio[i + 1].toInt() shl 8) or (audio[i].toInt() and 0xff)).toShort().toInt()
+                                sum += sample.toDouble() * sample.toDouble()
+                                samples++
+                                i += 2
+                            }
+                            val rms = if (samples > 0) (sqrt(sum / samples) / 32768.0).toFloat().coerceIn(0f, 1f) else 0f
+                            runOnUiThread {
+                                crowdLoudness = maxOf(crowdLoudness * .55f, rms)
+                                if (rms >= .24f) crowdScreamUntil = android.os.SystemClock.elapsedRealtime() + 1450L
+                            }
+                        }
                         override fun onStart(utteranceId: String?) {
                             assistantSpeaking = true
                             spySpeaking = activeSpeaker == "spy"
@@ -156,6 +184,41 @@ class NativeActivity : ComponentActivity() {
                             activeSpeaker = "jeezy"
                         }
                     })
+                }
+            }
+            LaunchedEffect(crowdMicEnabled, crowdDensity, boot) {
+                if (!crowdMicEnabled || boot || crowdDensity == "Off" ||
+                    checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    crowdLoudness = 0f
+                    return@LaunchedEffect
+                }
+                val rate = 16000
+                val minBytes = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                if (minBytes <= 0) { crowdMicEnabled = false; return@LaunchedEffect }
+                val recorder = AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT, maxOf(minBytes, 4096))
+                try {
+                    recorder.startRecording()
+                    val buffer = ShortArray(1024)
+                    while (isActive) {
+                        val count = withContext(Dispatchers.IO) { recorder.read(buffer, 0, buffer.size) }
+                        if (count > 0) {
+                            var sum = 0.0
+                            for (i in 0 until count) { val v = buffer[i].toDouble(); sum += v * v }
+                            val rms = (sqrt(sum / count) / 32768.0).toFloat().coerceIn(0f, 1f)
+                            crowdLoudness = maxOf(rms, crowdLoudness * .68f)
+                            if (rms >= .24f) crowdScreamUntil = android.os.SystemClock.elapsedRealtime() + 1450L
+                        }
+                        delay(80L)
+                    }
+                } catch (_: SecurityException) {
+                    crowdMicEnabled = false
+                } catch (_: IllegalStateException) {
+                    crowdMicEnabled = false
+                } finally {
+                    runCatching { if (recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder.stop() }
+                    recorder.release()
+                    if (!crowdMicEnabled) crowdLoudness = 0f
                 }
             }
             var turns by remember { mutableStateOf(emptyList<Turn>()) }
@@ -203,7 +266,7 @@ class NativeActivity : ComponentActivity() {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = FontFamily.Serif)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems && !voiceStudio && !videoChat && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking, crowdDensity, when { state.phase == Phase.ERROR -> "ERROR"; state.phase == Phase.RUNNING -> "THINKING"; assistantSpeaking -> "VOICE"; spySpeaking || spyTalkEnabled -> "SPY"; else -> "IDLE" }, { role -> android.widget.Toast.makeText(this@NativeActivity, when (role) { "stoop and deli watcher" -> "Deli watcher: \"You good? We still open.\""; "near-side walker" -> "Walker: \"Watch that curb, cars move quick.\""; else -> "Lookout: \"I see you. All clear over here.\"" }, android.widget.Toast.LENGTH_SHORT).show() }, Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 290.dp).fillMaxWidth())
+                        } else if (!settings && !systems && !voiceStudio && !videoChat && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking, crowdDensity, when { android.os.SystemClock.elapsedRealtime() < crowdScreamUntil -> "SCREAM"; crowdLoudness >= .16f -> "LOUD"; state.phase == Phase.ERROR -> "ERROR"; state.phase == Phase.RUNNING -> "THINKING"; assistantSpeaking -> "VOICE"; spySpeaking || spyTalkEnabled -> "SPY"; else -> "IDLE" }, { role -> android.widget.Toast.makeText(this@NativeActivity, when (role) { "stoop and deli watcher" -> "Deli watcher: \"You good? We still open.\""; "near-side walker" -> "Walker: \"Watch that curb, cars move quick.\""; else -> "Lookout: \"I see you. All clear over here.\"" }, android.widget.Toast.LENGTH_SHORT).show() }, crowdLoudness, reducedMotion, { role -> android.widget.Toast.makeText(this@NativeActivity, when (role) { "stoop and deli watcher" -> "Deli watcher: \"You good? We still open.\""; "near-side walker" -> "Walker: \"Watch that curb, cars move quick.\""; else -> "Lookout: \"I see you. All clear over here.\"" }, android.widget.Toast.LENGTH_SHORT).show() }, Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 290.dp).fillMaxWidth())
                         if (!boot && !settings && !systems && !voiceStudio && !videoChat) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
                             TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
@@ -323,6 +386,23 @@ class NativeActivity : ComponentActivity() {
                                             prefs.edit().putString("crowd_density", density).apply()
                                         }, label = { Text(density) })
                                     }
+                                }
+                                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("CROWD HEARING", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold)
+                                        Text("Optional live mic loudness meter. Audio is measured locally and never recorded or sent to the AI.", color = Color(0xFFB5C0D0), fontSize = 11.sp)
+                                    }
+                                    Switch(checked = crowdMicEnabled, onCheckedChange = { enabled ->
+                                        if (enabled && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) crowdMicPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                                        else { crowdMicEnabled = enabled; prefs.edit().putBoolean("crowd_mic_hearing", enabled).apply() }
+                                    })
+                                }
+                                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("REDUCED MOTION", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold)
+                                        Text("Softens pop-up scaling and crowd movement.", color = Color(0xFFB5C0D0), fontSize = 11.sp)
+                                    }
+                                    Switch(checked = reducedMotion, onCheckedChange = { reducedMotion = it; prefs.edit().putBoolean("reduced_motion", it).apply() })
                                 }
                                 Text("PRIVATE KNOWLEDGE LIBRARY", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold)
                                 Text("Import a UTF-8 text or Markdown file (up to 20,000 characters). Reference text is stored on this device and sent with AI requests to your selected provider.", fontSize = 12.sp)
