@@ -95,6 +95,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false) {
             p.color = -1
             n.save()
             n.translate(0f, (sin(t * 1.8) * 1.4).toFloat())
+            n.scale(1.08f, 1.08f, 265f, 440f)
             n.drawBitmap(layers[1], null, rect, p)
             n.restore()
             n.save()
@@ -103,6 +104,16 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false) {
             val frame = if (elapsed % 4200L in 0L..140L) 3 else if (talking && elapsed % 300L < 150L) 4 else 2
             n.drawBitmap(layers[frame], null, rect, p)
             n.restore()
+            // Fine animated gold frame and corner engravings.
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1.4f
+            p.color = 0xffd5ad61.toInt()
+            n.drawRect(2f, 2f, 528f, 438f, p)
+            for (cx in listOf(8f, 522f)) {
+                for (cy in listOf(8f, 432f)) {
+                    n.drawCircle(cx, cy, 3f + (sin(t * 1.5) + 1).toFloat(), p)
+                }
+            }
             n.restore()
         }
     }
