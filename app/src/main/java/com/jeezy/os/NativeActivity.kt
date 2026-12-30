@@ -170,7 +170,7 @@ class NativeActivity : ComponentActivity() {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = FontFamily.Serif)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems && !voiceStudio && !videoChat) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking && spyTalkEnabled)
+                        } else if (!settings && !systems && !voiceStudio && !videoChat) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking && spyTalkEnabled, Modifier.fillMaxWidth().heightIn(max = 260.dp))
                         if (!boot && !settings && !systems && !voiceStudio && !videoChat) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
                             TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
@@ -303,14 +303,19 @@ class NativeActivity : ComponentActivity() {
                             }
                         } else {
                             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                                turns.forEach { Text(it.role + ": " + it.content) }
-                                Text(state.phase.name + if (state.message.isNotEmpty()) ": " + state.message else "")
+                                turns.forEach { Text(it.role + ": " + it.content, color = Color(0xFFF2F4FA), fontSize = 14.sp) }
+                                Text(state.phase.name + if (state.message.isNotEmpty()) ": " + state.message else "", color = Color(0xFFB5C0D0))
                             }
                             photo?.let { image ->
                                 Image(image.asImageBitmap(), "Camera snapshot", Modifier.height(90.dp))
                                 TextButton(onClick = { photo = null }) { Text("Clear snapshot") }
                             }
-                            OutlinedTextField(prompt, { prompt = it }, label = { Text("Talk to Jeezy") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = prompt, onValueChange = { prompt = it }, label = { Text("Talk to Jeezy") }, modifier = Modifier.fillMaxWidth(),
+                                minLines = 2, maxLines = 4,
+                                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                                    cursorColor = Color(0xFFFFD477), focusedContainerColor = Color(0xFF111B2A),
+                                    unfocusedContainerColor = Color(0xFF111B2A), focusedLabelColor = Color(0xFFFFD477), unfocusedLabelColor = Color(0xFFB5C0D0)))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = {
                                     if (autoVoice) autoVoice = false
@@ -397,8 +402,8 @@ class NativeActivity : ComponentActivity() {
 }
 
 @Composable
-fun NightBlockScene(talking: Boolean = false, spyTalkEnabled: Boolean = false) {
-    AnimatedNightBlock(talking, spyTalkEnabled)
+fun NightBlockScene(talking: Boolean = false, spyTalkEnabled: Boolean = false, modifier: Modifier = Modifier) {
+    AnimatedNightBlock(talking, spyTalkEnabled, modifier = modifier)
 }
 
 @Composable
