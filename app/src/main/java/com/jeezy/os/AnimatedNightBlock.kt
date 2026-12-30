@@ -310,10 +310,10 @@ private class StreetFX {
     fun actors(n: NativeCanvas,p: Paint,t: Double,density: String,event: String,loudness: Float,reducedMotion: Boolean) {
         val cap = when (density) { "Off" -> 0; "Packed" -> 6; else -> 3 }
         if (cap == 0) { traffic(n,p,t,false); traffic(n,p,t,true); return }
-        people(n,p,t,false,cap,event)
+        people(n,p,t,false,cap,event,reducedMotion)
         traffic(n,p,t,false)
         traffic(n,p,t,true)
-        people(n,p,t,true,cap,event)
+        people(n,p,t,true,cap,event,reducedMotion)
         if (loudness >= .08f || event == "SCATTER") drawHearingBillboards(n,p,t,cap,loudness,event,reducedMotion)
     }
     private enum class Mood { WALK, DELI, WAIT, CROSS, TALK, PHONE, REACT }
@@ -430,7 +430,7 @@ private class StreetFX {
         }
     }
 
-    fun people(n: NativeCanvas,p: Paint,t: Double, near: Boolean, cap: Int, event: String) {
+    fun people(n: NativeCanvas,p: Paint,t: Double, near: Boolean, cap: Int, event: String,reducedMotion: Boolean) {
         p.style=Paint.Style.FILL
         for(i in 0 until cap) {
             var a = pedestrian(i,t)
@@ -438,7 +438,7 @@ private class StreetFX {
             val role = when (i) { 0, 1 -> "STOOP / DELI WATCHER"; 2 -> "LOOKOUT"; else -> "WALKER" }
             val eventReact = event == "THINKING" || event == "VOICE" || event == "SPY" || event == "ERROR" || event == "SCREAM" || event == "LOUD" || event == "DUCK" || event == "SCATTER" || event == "INVESTIGATE" || event == "CONFRONT"
             val reactWindow = eventReact && (t * 12.5 % 2.4) < 1.15
-            val reacting = ((t % 70.0 in 32.0..40.0) || reactWindow) && a.x in 35f..495f
+            val reacting = !reducedMotion && ((t % 70.0 in 32.0..40.0) || reactWindow) && a.x in 35f..495f
             val mood = if (reacting) Mood.REACT else if (event == "VOICE" && role == "LOOKOUT") Mood.TALK else a.mood
             // Local pedestrian avoidance: keep a personal-space gap without
             // changing the scheduled route or crossing reservation.
@@ -459,7 +459,7 @@ private class StreetFX {
             } }
             val yielding = (vehicleNear || event == "DUCK" || event == "SCATTER") && a.y >= 300f
             val exitOffset = if (event == "EXIT" && role == "LOOKOUT") 22f else 0f
-            val scatter = if (event == "SCATTER") 10f else 0f
+            val scatter = if (!reducedMotion && event == "SCATTER") 10f else 0f
             val x = a.x + separation.coerceIn(-5f,5f) + (if(reacting || yielding) -a.dir*4f else 0f) + a.dir*(exitOffset + scatter)
             val y = a.y
             val scale = .64f+(y-260f)*.008f
@@ -468,7 +468,7 @@ private class StreetFX {
             val stride = if(moving) wave(phase)*7f*scale else 0f
             val bob = if(moving) abs(wave(phase))*1.5f*scale else 0f
             p.color=0x66050810; n.drawOval(x-9f*scale,y-2f,x+9f*scale,y+3f*scale,p)
-            drawPed(n, p, x, y, scale * 1.30f, stride, bob + if (reacting) 0.7f else 0f, if (yielding) Mood.WAIT else mood, i, a.dir, (t * 16.0).toInt())
+            drawPed(n, p, x, y, scale * 1.30f, stride, bob + if (reacting) 0.7f else 0f, if (yielding) Mood.WAIT else mood, i, a.dir, if (reducedMotion) 0 else (t * 16.0).toInt())
 
         }
         if (near) chase(n,p,t)
