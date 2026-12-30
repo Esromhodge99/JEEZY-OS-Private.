@@ -36,3 +36,11 @@ The current Voice Studio uses installed Android speech engines and filters for v
 
 ## Current implementation scope
 The 30 systems are represented in the native workspace hub. Each workspace currently supports local notes and sending a task to Jeezy; the hub does not imply that every legacy HTML subsystem has already been ported into a fully independent native feature. The night scene includes looping pedestrians, traffic, rain, a moving UFO, Jeezy's facial animation, and the optional Spy speech reaction. The Enki-style boot relief is a stylized original line-art motif rather than a scanned historical artifact. The native migration should be completed system-by-system with regression tests before production release.
+
+
+## Video and knowledge library update
+Video chat uses Android's local face detector for presence only. It does not identify people or infer their emotions. Character reactions use simple cues from conversation text; they are not a visual understanding of the person. Camera frames are not uploaded. Detection depends on lighting, camera orientation and device support.
+
+Settings includes a UTF-8 text/Markdown reference import (20,000 character limit) and clear control. The imported reference is stored in app-private preferences and included in AI requests to the selected provider. This is retrieval by direct context inclusion, not model training. Do not import sensitive information unless you intend to share it with that provider.
+
+The animated street scene includes wind-blown debris, a distant pursuit and an argument. These are illustrative, non-graphic animations. Physical-device testing remains necessary for camera, microphone, performance and touch behavior.
