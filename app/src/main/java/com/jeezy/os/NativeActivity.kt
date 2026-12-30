@@ -369,7 +369,7 @@ class NativeActivity : ComponentActivity() {
             }
                             AutoVoiceListener(autoVoice && !boot && !settings && !systems && !voiceStudio, state.phase == Phase.RUNNING, { spoken -> autoMessage = spoken }, onBargeIn = {
                                 speech.stop(); releaseSpeechFocus(); assistantSpeaking = false; spySpeaking = false; activeSpeaker = "jeezy"
-                            })
+                            }, onRms = { level -> crowdLoudness = maxOf(level, crowdLoudness * .72f) })
                             LaunchedEffect(autoMessage) {
                                 if (autoMessage.isNotBlank()) {
                                     val spoken = autoMessage

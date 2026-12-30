@@ -24,10 +24,11 @@ import androidx.compose.ui.unit.dp
 
 /** Foreground, opt-in listening. Stops while Jeezy is answering or speaking. */
 @Composable
-fun AutoVoiceListener(enabled: Boolean, busy: Boolean, onSpeech: (String) -> Unit, onBargeIn: () -> Unit = {}) {
+fun AutoVoiceListener(enabled: Boolean, busy: Boolean, onSpeech: (String) -> Unit, onBargeIn: () -> Unit = {}, onRms: (Float) -> Unit = {}) {
     val context = LocalContext.current
     val callback by rememberUpdatedState(onSpeech)
     val bargeIn by rememberUpdatedState(onBargeIn)
+    val rmsCallback by rememberUpdatedState(onRms)
     DisposableEffect(enabled, busy) {
         val handler = Handler(Looper.getMainLooper())
         var live = true
@@ -42,7 +43,7 @@ fun AutoVoiceListener(enabled: Boolean, busy: Boolean, onSpeech: (String) -> Uni
                     rec.setRecognitionListener(object : RecognitionListener {
                         override fun onReadyForSpeech(params: Bundle?) {}
                         override fun onBeginningOfSpeech() { bargeIn() }
-                        override fun onRmsChanged(rmsdB: Float) {}
+                        override fun onRmsChanged(rmsdB: Float) { rmsCallback(((rmsdB + 2f) / 14f).coerceIn(0f, 1f)) }
                         override fun onBufferReceived(buffer: ByteArray?) {}
                         override fun onEndOfSpeech() {}
                         override fun onError(error: Int) {
