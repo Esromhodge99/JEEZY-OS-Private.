@@ -78,6 +78,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             streetMotion.draw(n)
             fx.atmosphere(n,p,cycle)
             fx.rain(n,p,cycle)
+            fx.screenGrade(n,p,cycle)
             // Spy stays tucked behind the same trash can at the original right edge.
             // The optional speech reaction only lifts his head a few pixels smoothly.
             p.color = -1
@@ -441,6 +442,27 @@ private class StreetFX {
         n.drawOval(373f,154f,443f,168f,p)
         p.style = Paint.Style.FILL
     }
+    // Fixed-camera screen-space grade and soft light shafts. These are
+    // 2D compositing effects, not a physically based volumetric renderer.
+    private val grade = android.graphics.LinearGradient(0f,0f,0f,440f,
+        intArrayOf(0x18344b76,0x00344b76,0x14362232),floatArrayOf(0f,.55f,1f),
+        android.graphics.Shader.TileMode.CLAMP)
+    private val shaft = android.graphics.RadialGradient(0f,0f,1f,0x44ffd18a,
+        0x00ffd18a,android.graphics.Shader.TileMode.CLAMP)
+    fun screenGrade(n: NativeCanvas,p: Paint,t: Double) {
+        p.style=Paint.Style.FILL
+        p.color=-1; p.shader=grade
+        n.drawRect(0f,0f,530f,440f,p); p.shader=null
+        // Light scattering around fixed street lamps, clipped to the scene.
+        for (i in 0..2) {
+            val x=52f+i*207f
+            matrix.reset(); matrix.setScale(32f,56f)
+            matrix.postTranslate(x,221f+sin(t*.4+i).toFloat()*2f)
+            shaft.setLocalMatrix(matrix); p.shader=shaft
+            n.drawOval(x-32f,165f,x+32f,277f,p); p.shader=null
+        }
+        p.color=-1
+    }
     fun rain(n: NativeCanvas,p: Paint,t: Double) {
         p.style=Paint.Style.STROKE
         val gust=wave(t*.45)*5f
@@ -452,6 +474,18 @@ private class StreetFX {
                 val y=((i*47+layer*71+t*(85+layer*24))%450).toFloat()
                 n.drawLine(x,y,x-3f-gust,y+7f+layer*3f,p)
             }
+        }
+        // Short ballistic splash arcs at ground contact; no persistent allocations.
+        p.style=Paint.Style.STROKE; p.strokeWidth=.65f
+        for (i in 0 until 28) {
+            val age=((t*1.8+i*.137)%1.0).toFloat()
+            val x=((i*83+31)%530).toFloat()
+            val y=315f+(i*17%20)
+            val dx=2.5f*age
+            val h=(5f*age-5f*age*age)
+            p.color=(((100*(1f-age)).toInt()) shl 24) or 0x00c7d9e6
+            n.drawLine(x-dx,y-h,x-dx-.7f,y-h+.6f,p)
+            n.drawLine(x+dx,y-h,x+dx+.7f,y-h+.6f,p)
         }
         p.style=Paint.Style.FILL
     }
