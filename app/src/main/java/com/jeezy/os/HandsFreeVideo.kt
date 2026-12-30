@@ -74,11 +74,12 @@ fun AutoVoiceListener(enabled: Boolean, busy: Boolean, onSpeech: (String) -> Uni
 /** Local front-camera preview; no frames are uploaded or recorded. */
 @Suppress("DEPRECATION")
 @Composable
-fun FrontCameraPreview(modifier: Modifier = Modifier) {
+fun FrontCameraPreview(modifier: Modifier = Modifier, onFacePresence: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     var error by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<TextureView?>(null) }
     var facePresent by remember { mutableStateOf(false) }
+    val reportFace by rememberUpdatedState(onFacePresence)
     LaunchedEffect(preview) {
         val view = preview ?: return@LaunchedEffect
         while (true) {
@@ -93,8 +94,10 @@ fun FrontCameraPreview(modifier: Modifier = Modifier) {
                     bitmap.recycle()
                 } else facePresent = false
             } catch (_: Exception) { facePresent = false }
+            reportFace(facePresent)
         }
     }
+    DisposableEffect(Unit) { onDispose { reportFace(false) } }
     if (error) {
         Text("Front camera unavailable on this device.")
     } else {
