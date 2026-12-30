@@ -204,6 +204,7 @@ private class StreetFX {
     private val glow = android.graphics.RadialGradient(0f,0f,1f,0x99ffd18a.toInt(),0x00ffd18a,android.graphics.Shader.TileMode.CLAMP)
     private val matrix = android.graphics.Matrix()
     private val engine = JeezySceneEngine()
+    private val debris = StreetPhysicsParticles()
     private val lanes = floatArrayOf(278f,295f)
     private val feet = floatArrayOf(261f,266f,313f,320f)
     private fun wave(t: Double) = sin(t).toFloat()
@@ -492,6 +493,8 @@ private class StreetFX {
                 n.drawLine(x,y,x-3f-gust,y+7f+layer*3f,p)
             }
         }
+        // Live fixed-step rigid spheres, projected onto the street plane.
+        debris.draw(n, p, t)
         // Analytic 3D ballistic droplets: gravity, ground contact and damped
         // rebound. Evaluate from scene time so pause/replay never changes the result.
         p.style=Paint.Style.STROKE; p.strokeWidth=.65f
