@@ -167,6 +167,7 @@ class NativeActivity : ComponentActivity() {
                                     else if (state.phase != Phase.RUNNING) {
                                         turns = ChatRules.bound(turns + Turn("user", spoken))
                                         state = state.start()
+                                        requestStartedAt = android.os.SystemClock.elapsedRealtime()
                                         activeSpeaker = "jeezy"
                                         val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy, the user's personal Bronx-born street-smart AI character inside JEEZY OS. Keep your voice confident, witty, direct and natural. Do not claim to perform actions you cannot perform.")) + turns, limit = 19)
                                         val url = endpoint; val selected = model; val token = key
