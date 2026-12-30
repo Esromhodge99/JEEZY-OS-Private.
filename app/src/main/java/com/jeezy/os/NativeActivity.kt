@@ -59,6 +59,16 @@ class NativeActivity : ComponentActivity() {
             var videoChat by remember { mutableStateOf(false) }
             var autoVoice by remember { mutableStateOf(false) }
             var autoMessage by remember { mutableStateOf("") }
+            var knowledge by remember { mutableStateOf(KnowledgeLibrary.read(this@NativeActivity)) }
+            var knowledgeStatus by remember { mutableStateOf("") }
+            val importKnowledge = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri != null) {
+                    try {
+                        knowledge = KnowledgeLibrary.importText(this@NativeActivity, uri)
+                        knowledgeStatus = "Imported ${knowledge.length} characters. Included in AI requests."
+                    } catch (e: Exception) { knowledgeStatus = e.message ?: "Import failed" }
+                }
+            }
             val speechPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 if (granted) autoVoice = true
                 else state = ChatState(Phase.ERROR, "Microphone permission is required for voice input")
@@ -131,7 +141,7 @@ class NativeActivity : ComponentActivity() {
                                         val url = endpoint; val selected = model; val token = key
                                         request = scope.launch {
                                             try {
-                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, history) }
+                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge)) }
                                                 ensureActive()
                                                 turns = ChatRules.bound(turns + Turn("assistant", reply))
                                                 state = state.done()
@@ -240,6 +250,11 @@ class NativeActivity : ComponentActivity() {
                             }
                         } else if (settings) {
                             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("PRIVATE KNOWLEDGE LIBRARY", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold)
+                                Text("Import a UTF-8 text or Markdown file (up to 20,000 characters). Reference text is stored on this device and sent with AI requests to your selected provider.", fontSize = 12.sp)
+                                Button(onClick = { importKnowledge.launch(arrayOf("text/plain", "text/markdown")) }) { Text("IMPORT KNOWLEDGE") }
+                                TextButton(onClick = { KnowledgeLibrary.clear(this@NativeActivity); knowledge = ""; knowledgeStatus = "Library cleared." }) { Text("CLEAR LIBRARY") }
+                                Text(if (knowledgeStatus.isNotBlank()) knowledgeStatus else "${knowledge.length} characters stored", fontSize = 12.sp)
                                 Text("AI PROVIDER PRESETS", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                                 Text("Choose a provider to prefill its endpoint and default model. You only need to enter your API key.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -321,7 +336,7 @@ class NativeActivity : ComponentActivity() {
                                         val token = key
                                         request = scope.launch {
                                             try {
-                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, history) }
+                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge)) }
                                                 ensureActive()
                                                 turns = ChatRules.bound(turns + Turn("assistant", reply))
                                                 state = state.done()
@@ -357,7 +372,7 @@ class NativeActivity : ComponentActivity() {
                                         val token = key
                                         request = scope.launch {
                                             try {
-                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, history) }
+                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge)) }
                                                 ensureActive()
                                                 turns = ChatRules.bound(turns + Turn("user", "[ASK SPY] $question") + Turn("assistant", "SPY: $reply"))
                                                 state = state.done()
