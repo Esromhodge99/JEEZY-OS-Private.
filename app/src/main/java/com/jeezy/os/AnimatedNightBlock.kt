@@ -113,6 +113,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             n.rotate((sin(t * 0.8) * 1.4).toFloat() + reactionTilt, 265f, 325f)
             val frame = if (elapsed % 4200L in 0L..140L) 3 else if (talking && elapsed % 300L < 150L) 4 else 2
             n.drawBitmap(layers[frame], null, rect, p)
+            if (reaction.isNotEmpty() && !talking) drawReaction(n, p, reaction)
             n.restore()
             // Fine animated gold frame and corner engravings.
             p.style = Paint.Style.STROKE
@@ -258,4 +259,23 @@ private fun drawStreetMotion(n: NativeCanvas, p: Paint, t: Double) {
         n.drawLine(x + 2f, y - 5f, x + 4f, y + 2f, p)
         n.drawLine(x, y - 12f, x + (if (i == 0) 8f else -8f), y - 14f + (sin(t * 3 + i) * 3).toFloat(), p)
     }
+}
+
+/** Subtle character expression accents in the portrait's coordinate space. */
+private fun drawReaction(n: NativeCanvas, p: Paint, reaction: String) {
+    p.style = Paint.Style.STROKE
+    p.strokeCap = Paint.Cap.ROUND
+    p.strokeWidth = 2.4f
+    p.color = 0xff30201c.toInt()
+    val lift = if (reaction == "curious") 3f else 0f
+    n.drawLine(200f, 185f - lift, 226f, 190f - lift, p)
+    n.drawLine(277f, 190f, 302f, 185f, p)
+    if (reaction == "warm") {
+        val smile = android.graphics.Path().apply {
+            moveTo(226f, 278f); quadTo(265f, 291f, 304f, 278f)
+        }
+        p.color = 0xff793b3d.toInt()
+        n.drawPath(smile, p)
+    }
+    p.style = Paint.Style.FILL
 }
