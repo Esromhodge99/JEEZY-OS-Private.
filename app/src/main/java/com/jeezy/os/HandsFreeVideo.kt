@@ -114,7 +114,7 @@ fun FrontCameraPreview(modifier: Modifier = Modifier) {
                     override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {}
                 }
             }
-        }, onRelease = { view ->
+        }, onReset = null, onRelease = { view ->
             // Detaching the texture invokes its destruction callback.
             view.visibility = android.view.View.GONE
         })
