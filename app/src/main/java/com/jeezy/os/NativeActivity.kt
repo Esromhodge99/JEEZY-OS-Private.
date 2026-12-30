@@ -40,6 +40,9 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import kotlin.math.sqrt
+import android.media.AudioManager
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 
 class NativeActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -198,6 +201,14 @@ class NativeActivity : ComponentActivity() {
                 speech.setSpeechRate(rate)
             }
             DisposableEffect(speech) { onDispose { speech.stop(); speech.shutdown() } }
+            val audioManager = remember { getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager }
+            val speechFocus = remember {
+                AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .setOnAudioFocusChangeListener { change -> if (change <= AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) { speech.stop(); assistantSpeaking = false; spySpeaking = false } }
+                    .build()
+            }
+            fun releaseSpeechFocus() { runCatching { audioManager.abandonAudioFocusRequest(speechFocus) } }
             LaunchedEffect(ttsReady, selectedVoice, selectedSpyVoice, voiceRefresh) {
                 if (ttsReady) {
                     val available = speech.voices?.filter { !it.isNetworkConnectionRequired } ?: emptyList()
@@ -227,6 +238,7 @@ class NativeActivity : ComponentActivity() {
                             }
                         }
                         override fun onStart(utteranceId: String?) {
+                            audioManager.requestAudioFocus(speechFocus)
                             assistantSpeaking = true
                             spySpeaking = activeSpeaker == "spy"
                         }
@@ -234,18 +246,20 @@ class NativeActivity : ComponentActivity() {
                             assistantSpeaking = false
                             spySpeaking = false
                             activeSpeaker = "jeezy"
+                            releaseSpeechFocus()
                         }
                         @Deprecated("Deprecated in Java")
                         override fun onError(utteranceId: String?) {
                             assistantSpeaking = false
                             spySpeaking = false
                             activeSpeaker = "jeezy"
+                            releaseSpeechFocus()
                         }
                     })
                 }
             }
-            LaunchedEffect(crowdMicEnabled, crowdDensity, boot) {
-                if (!crowdMicEnabled || boot || crowdDensity == "Off" ||
+            LaunchedEffect(crowdMicEnabled, crowdDensity, boot, autoVoice, assistantSpeaking) {
+                if (!crowdMicEnabled || boot || autoVoice || assistantSpeaking || crowdDensity == "Off" ||
                     checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     crowdLoudness = 0f
                     return@LaunchedEffect
@@ -315,7 +329,9 @@ class NativeActivity : ComponentActivity() {
                     }
                 }
             }
-                            AutoVoiceListener(autoVoice && !boot && !settings && !systems && !voiceStudio, state.phase == Phase.RUNNING || assistantSpeaking) { spoken -> autoMessage = spoken }
+                            AutoVoiceListener(autoVoice && !boot && !settings && !systems && !voiceStudio, state.phase == Phase.RUNNING, { spoken -> autoMessage = spoken }, onBargeIn = {
+                                speech.stop(); releaseSpeechFocus(); assistantSpeaking = false; spySpeaking = false; activeSpeaker = "jeezy"
+                            })
                             LaunchedEffect(autoMessage) {
                                 if (autoMessage.isNotBlank()) {
                                     val spoken = autoMessage
