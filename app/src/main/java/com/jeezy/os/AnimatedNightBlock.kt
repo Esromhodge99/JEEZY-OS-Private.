@@ -292,3 +292,110 @@ private class StreetFX {
         p.style=Paint.Style.FILL
     }
 }
+
+/** Architectural detail over the bundled illustration; all units are scene units. */
+private class DistrictArt {
+    private val path = android.graphics.Path()
+    private val glow = android.graphics.RadialGradient(0f,0f,1f,0x66ffbb66,0x00ffbb66,android.graphics.Shader.TileMode.CLAMP)
+    private val matrix = android.graphics.Matrix()
+    private fun halo(n: NativeCanvas,p: Paint,x: Float,y: Float,w: Float,h: Float) {
+        matrix.reset(); matrix.setScale(w,h); matrix.postTranslate(x,y)
+        glow.setLocalMatrix(matrix); p.color=-1; p.shader=glow
+        n.drawOval(x-w,y-h,x+w,y+h,p); p.shader=null
+    }
+    private fun shape(n: NativeCanvas,p: Paint,x: Float,y: Float,x2: Float,y2: Float,x3: Float,y3: Float) {
+        path.reset(); path.moveTo(x,y); path.lineTo(x2,y2); path.lineTo(x3,y3); path.close(); n.drawPath(path,p)
+    }
+    private fun building(n: NativeCanvas,p: Paint,x: Float,top: Float,w: Float,bottom: Float,t: Double) {
+        p.style=Paint.Style.FILL
+        p.color=0xff39282b.toInt(); n.drawRect(x,top,x+w,bottom,p)
+        p.color=0xff513439.toInt(); n.drawRect(x+3f,top+4f,x+w-3f,bottom,p)
+        // Brick courses and mortar, clipped to the facade.
+        n.save(); n.clipRect(x,top,x+w,bottom)
+        p.color=0xff38292d.toInt(); p.strokeWidth=.65f
+        var row=0; var y=top+5f
+        while(y<bottom) {
+            n.drawLine(x,y,x+w,y,p)
+            var bx=x+(if(row%2==0) 0f else 7f)
+            while(bx<x+w) { n.drawLine(bx,y,bx,y+5f,p); bx+=14f }
+            y+=5f; row++
+        }
+        var floor=0; y=top+13f
+        while(y+19f<bottom-20f) {
+            var col=0; var wx=x+7f
+            while(wx+12f<x+w-3f) {
+                p.color=0xff211e28.toInt(); n.drawRect(wx-2f,y-2f,wx+14f,y+19f,p)
+                p.color=if ((floor+col)%3==0 && sin(t*.7+floor*2+col)>-.93) 0xffb37b45.toInt() else 0xff243340.toInt()
+                n.drawRect(wx,y,wx+12f,y+16f,p)
+                p.color=0xff4c4140.toInt(); n.drawLine(wx+6f,y,wx+6f,y+16f,p); n.drawLine(wx,y+8f,wx+12f,y+8f,p)
+                p.color=0xff74605b.toInt(); n.drawRect(wx-2f,y+17f,wx+14f,y+19f,p)
+                wx+=23f; col++
+            }
+            y+=31f; floor++
+        }
+        // Fire escape platforms and ladder.
+        p.color=0xff171d25.toInt(); p.strokeWidth=1.5f
+        var fy=top+43f
+        while(fy<bottom-24f) {
+            n.drawLine(x+4f,fy,x+w-4f,fy,p); n.drawLine(x+4f,fy-8f,x+w-4f,fy-8f,p)
+            var rail=x+4f
+            while(rail<x+w-4f) { n.drawLine(rail,fy-8f,rail,fy,p); rail+=6f }
+            n.drawLine(x+w-17f,fy,x+w-25f,fy+25f,p)
+            n.drawLine(x+w-10f,fy,x+w-18f,fy+25f,p)
+            for(k in 1..5) n.drawLine(x+w-17f-k*1.6f,fy+k*5f,x+w-10f-k*1.6f,fy+k*5f,p)
+            fy+=31f
+        }
+        n.restore()
+        p.color=0xff26232a.toInt(); n.drawRect(x-2f,top-4f,x+w+2f,top+2f,p)
+        n.drawRect(x+w*.25f,top-12f,x+w*.55f,top-4f,p)
+        n.drawRect(x+w*.65f,top-18f,x+w*.86f,top-4f,p)
+    }
+    fun draw(n: NativeCanvas,p: Paint,t: Double) {
+        // Edge facades leave the center skyline, original portrait and scene visible.
+        building(n,p,0f,105f,77f,246f,t)
+        building(n,p,447f,91f,83f,251f,t)
+        p.style=Paint.Style.FILL
+        // Corner deli, illuminated sign and shutter.
+        p.color=0xff20242a.toInt(); n.drawRect(437f,214f,530f,252f,p)
+        p.color=0xff68442d.toInt(); n.drawRect(442f,225f,525f,249f,p)
+        p.color=0xffc68a4c.toInt(); n.drawRect(447f,228f,484f,247f,p)
+        p.color=0xff29343a.toInt(); n.drawRect(489f,228f,522f,249f,p)
+        p.color=0xff647079.toInt()
+        for(i in 0..5) n.drawLine(490f,230f+i*3f,521f,230f+i*3f,p)
+        p.color=0xff321f24.toInt(); n.drawRect(437f,211f,530f,225f,p)
+        p.color=0xffffcc72.toInt(); p.textSize=9f; p.typeface=android.graphics.Typeface.DEFAULT_BOLD
+        n.drawText("24 HR  DELI",445f,221f,p)
+        p.color=0xffa4e4e8.toInt(); p.textSize=5f; n.drawText("ICE COLD",492f,246f,p)
+        halo(n,p,466f,250f,43f,11f)
+        // Wires and hanging sneakers.
+        p.color=0xff191e29.toInt(); p.strokeWidth=1.4f
+        n.drawLine(332f,82f,530f,112f,p); n.drawLine(338f,87f,530f,117f,p)
+        n.drawLine(427f,97f,423f,110f,p); n.drawLine(427f,97f,435f,111f,p)
+        n.drawRoundRect(416f,109f,428f,114f,2f,2f,p); n.drawRoundRect(432f,110f,444f,115f,2f,2f,p)
+        // Curb barrel and fire; rising embers.
+        p.color=0xff34343a.toInt(); n.drawRoundRect(503f,289f,522f,310f,3f,3f,p)
+        p.color=0xff5e4c42.toInt(); n.drawLine(504f,295f,521f,295f,p); n.drawLine(504f,304f,521f,304f,p)
+        val flick=(sin(t*9)*2).toFloat()
+        p.color=0xfff28b37.toInt(); shape(n,p,505f,291f,512f,277f+flick,520f,291f)
+        p.color=0xffffcb62.toInt(); shape(n,p,509f,291f,514f,282f-flick,517f,291f)
+        halo(n,p,513f,289f,22f,15f)
+        p.color=0xffefaa5b.toInt()
+        for(i in 0..7) {
+            val q=((t*0.55+i*.137)%1.0).toFloat()
+            n.drawCircle(508f+i*1.4f+sin(t+i).toFloat()*2f,287f-q*23f,1f-q*.7f,p)
+        }
+        // Manhole, steam wisps and wet pavement ripples.
+        p.color=0xff303b46.toInt(); n.drawOval(25f,325f,64f,332f,p)
+        p.color=0x667d8e9a; p.strokeWidth=1f
+        for(i in 0..4) n.drawLine(31f+i*6f,327f,35f+i*6f,330f,p)
+        p.style=Paint.Style.STROKE
+        for(i in 0..5) {
+            val q=((t*.22+i*.16)%1.0).toFloat()
+            val x=37f+i*3f+sin(t+i).toFloat()*4f
+            p.color=((65*(1f-q)).toInt() shl 24) or 0x00c6d4df
+            path.reset(); path.moveTo(x,326f-q*27f); path.quadTo(x-8f,319f-q*27f,x+2f,312f-q*27f)
+            n.drawPath(path,p)
+        }
+        p.style=Paint.Style.FILL
+    }
+}
