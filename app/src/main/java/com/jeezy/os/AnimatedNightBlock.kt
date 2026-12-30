@@ -47,6 +47,8 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
     val brush = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG) }
     val rect = remember { RectF(0f, 0f, 530f, 440f) }
     val fx = remember { StreetFX() }
+    val district = remember { DistrictArt() }
+    val reactionPath = remember { android.graphics.Path() }
     var elapsed by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         val start = withFrameMillis { it }
@@ -67,11 +69,10 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             n.drawBitmap(layers[0], null, rect, p)
 
             val cycle = t % 210.0
+            district.draw(n,p,cycle)
             fx.lighting(n,p,cycle)
             fx.ufo(n,p,cycle)
-            fx.traffic(n,p,cycle,false)
-            fx.people(n,p,cycle)
-            fx.traffic(n,p,cycle,true)
+            fx.actors(n,p,cycle)
             streetMotion.progress = ((cycle % 2.0) / 2.0).toFloat()
             streetMotion.draw(n)
             fx.rain(n,p,cycle)
@@ -97,7 +98,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             n.rotate((sin(t * 0.8) * 1.4).toFloat() + reactionTilt, 265f, 325f)
             val frame = if (elapsed % 4200L in 0L..140L) 3 else if (talking && elapsed % 300L < 150L) 4 else 2
             n.drawBitmap(layers[frame], null, rect, p)
-            if (reaction.isNotEmpty() && !talking) drawReaction(n, p, reaction)
+            if (reaction.isNotEmpty() && !talking) drawReaction(n, p, reaction, reactionPath)
             n.restore()
             n.restore() // Frame is drawn in viewport coordinates.
             p.style = Paint.Style.STROKE
@@ -138,7 +139,7 @@ private fun drawSpySpeech(canvas: NativeCanvas, paint: Paint, time: Double) {
 
 /** Layered, non-graphic background activity. All motion is illustrative. */
 /** Subtle character expression accents in the portrait's coordinate space. */
-private fun drawReaction(n: NativeCanvas, p: Paint, reaction: String) {
+private fun drawReaction(n: NativeCanvas, p: Paint, reaction: String, smile: android.graphics.Path) {
     p.style = Paint.Style.STROKE
     p.strokeCap = Paint.Cap.ROUND
     p.strokeWidth = 2.4f
@@ -154,9 +155,7 @@ private fun drawReaction(n: NativeCanvas, p: Paint, reaction: String) {
     }
     if (reaction == "serious") n.drawLine(233f, 280f, 292f, 280f, p)
     if (reaction == "warm") {
-        val smile = android.graphics.Path().apply {
-            moveTo(226f, 278f); quadTo(265f, 291f, 304f, 278f)
-        }
+        smile.reset(); smile.moveTo(226f, 278f); smile.quadTo(265f, 291f, 304f, 278f)
         p.color = 0xff793b3d.toInt()
         n.drawPath(smile, p)
     }
@@ -204,9 +203,17 @@ private class StreetFX {
         p.color=0xffb8f3ff.toInt()
         for(i in 0..4) n.drawCircle(x-24f+i*12f,y+11f,2f,p)
     }
-    fun people(n: NativeCanvas,p: Paint,t: Double) {
+    // Ground-contact painter order: far pedestrians, far traffic, near traffic, near pedestrians.
+    fun actors(n: NativeCanvas,p: Paint,t: Double) {
+        people(n,p,t,false)
+        traffic(n,p,t,false)
+        traffic(n,p,t,true)
+        people(n,p,t,true)
+    }
+    fun people(n: NativeCanvas,p: Paint,t: Double, near: Boolean) {
         p.style=Paint.Style.FILL
         for(i in feet.indices) {
+            if ((i>=2) != near) continue
             val y=feet[i]; val scale=.55f+(y-260f)*.007f
             val u=(t*(.035+i*.004)+i*.23)%2.0
             val q=if(u<1) u else 2-u
@@ -226,7 +233,7 @@ private class StreetFX {
             p.color=0xff191b22.toInt(); n.drawArc(x-7f*scale,y-48f*scale-bob,x+7f*scale,y-35f*scale-bob,180f,180f,true,p)
         }
         val a=(t%42.0).toFloat()-18f
-        if(a in 0f..2.2f) {
+        if(near && a in 0f..2.2f) {
             val wind=if(a<.7f) a/.7f else 0f
             val hit=if(a>=.7f && a<1f) 1f else 0f
             val recoil=if(a>=1f) ((a-1f)/1.2f).coerceIn(0f,1f) else 0f
