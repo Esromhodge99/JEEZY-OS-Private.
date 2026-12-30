@@ -56,7 +56,7 @@ class NativeActivity : ComponentActivity() {
             val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap -> photo = bitmap }
             var state by remember { mutableStateOf(ChatState()) }
             val speechPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (granted) mic.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM))
+                if (granted) autoVoice = true
                 else state = ChatState(Phase.ERROR, "Microphone permission is required for voice input")
             }
             val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -253,18 +253,45 @@ class NativeActivity : ComponentActivity() {
                             OutlinedTextField(prompt, { prompt = it }, label = { Text("Talk to Jeezy") }, modifier = Modifier.fillMaxWidth())
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = {
-                                    try {
-                                        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                            mic.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM))
-                                        } else speechPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                                    } catch (e: Exception) { state = ChatState(Phase.ERROR, "Speech recognition unavailable") }
-                                }) { Text("VOICE CHAT") }
+                                    if (autoVoice) autoVoice = false
+                                    else if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) autoVoice = true
+                                    else speechPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                                }) { Text(if (autoVoice) "AUTO: ON" else "AUTO VOICE") }
                                 OutlinedButton(onClick = {
-                                    try {
-                                        if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) camera.launch(null)
-                                        else cameraPermission.launch(android.Manifest.permission.CAMERA)
-                                    } catch (e: Exception) { state = ChatState(Phase.ERROR, "Camera unavailable") }
-                                }) { Text("CAMERA") }
+                                    if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) videoChat = true
+                                    else cameraPermission.launch(android.Manifest.permission.CAMERA)
+                                }) { Text("VIDEO CHAT") }
+                            }
+                            AutoVoiceListener(autoVoice, state.phase == Phase.RUNNING || assistantSpeaking) { spoken -> autoMessage = spoken }
+                            LaunchedEffect(autoMessage) {
+                                if (autoMessage.isNotBlank()) {
+                                    val spoken = autoMessage
+                                    autoMessage = ""
+                                    if (!ChatRules.validConfig(endpoint, model)) { prompt = spoken; settings = true; autoVoice = false }
+                                    else if (state.phase != Phase.RUNNING) {
+                                        turns = ChatRules.bound(turns + Turn("user", spoken))
+                                        state = state.start()
+                                        activeSpeaker = "jeezy"
+                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy, the user's personal Bronx-born street-smart AI character inside JEEZY OS. Keep your voice confident, witty, direct and natural. Do not claim to perform actions you cannot perform.")) + turns, limit = 19)
+                                        val url = endpoint; val selected = model; val token = key
+                                        request = scope.launch {
+                                            try {
+                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, history) }
+                                                ensureActive()
+                                                turns = ChatRules.bound(turns + Turn("assistant", reply))
+                                                state = state.done()
+                                                if (voiceOutputEnabled && ttsReady) {
+                                                    activeSpeaker = "jeezy"
+                                                    offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
+                                                    speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-reply")
+                                                }
+                                            } catch (e: CancellationException) { throw e }
+                                            catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
+                                        }
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(enabled = state.phase != Phase.RUNNING && prompt.isNotBlank(), onClick = {
                                     if (!ChatRules.validConfig(endpoint, model)) {
                                         settings = true
