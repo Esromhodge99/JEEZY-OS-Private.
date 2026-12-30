@@ -34,7 +34,23 @@ internal class StreetPeople3D {
         fun ch(shift: Int) = (((c shr shift) and 255)*light).toInt().coerceIn(0,255)
         return (255 shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
+    private data class Pose(val id: Int, val direction: Int, val step: Int, val talking: Boolean)
+    private val cache = android.util.LruCache<Pose, android.graphics.Bitmap>(96)
+    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val destination = android.graphics.RectF()
     fun draw(canvas: Canvas, x: Float, y: Float, scale: Float, stride: Float, bob: Float,
+             moving: Boolean, talking: Boolean, id: Int, dir: Float, frame: Int) {
+        val step = if (moving) ((stride / (7f * scale).coerceAtLeast(1f)) * 3f).roundToInt().coerceIn(-3, 3) else 0
+        val key = Pose(Math.floorMod(id, 14), if (dir < 0) -1 else 1, step, talking)
+        val bitmap = cache.get(key) ?: android.graphics.Bitmap.createBitmap(128, 192, android.graphics.Bitmap.Config.ARGB_8888).also {
+            render(Canvas(it), 64f, 180f, 2.4f, step * 7f * 2.4f / 3f, 0f, step != 0, talking, key.id, key.direction.toFloat(), frame)
+            cache.put(key, it)
+        }
+        val ratio = scale / 2.4f
+        destination.set(x - 64f * ratio, y - 180f * ratio - bob, x + 64f * ratio, y + 12f * ratio - bob)
+        canvas.drawBitmap(bitmap, null, destination, bitmapPaint)
+    }
+    private fun render(canvas: Canvas, x: Float, y: Float, scale: Float, stride: Float, bob: Float,
              moving: Boolean, talking: Boolean, id: Int, dir: Float, frame: Int) {
         polys.clear()
         val unit = 58f*scale/1.85f
