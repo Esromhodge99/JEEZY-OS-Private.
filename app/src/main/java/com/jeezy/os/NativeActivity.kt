@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -52,6 +53,7 @@ class NativeActivity : ComponentActivity() {
                 }
             }
             val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap -> photo = bitmap }
+            var state by remember { mutableStateOf(ChatState()) }
             val speechPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 if (granted) mic.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM))
                 else state = ChatState(Phase.ERROR, "Microphone permission is required for voice input")
@@ -91,7 +93,6 @@ class NativeActivity : ComponentActivity() {
                 }
             }
             var turns by remember { mutableStateOf(emptyList<Turn>()) }
-            var state by remember { mutableStateOf(ChatState()) }
             MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFE5B85C), background = Color(0xFF080D17), surface = Color(0xFF111B2A), onSurface = Color(0xFFE6EAF3))) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize().imePadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -343,7 +344,7 @@ private fun EnkiLoadingRelief(elapsed: Long) {
             n.drawLine(25f, -68f, 25f, -9f, p)
             n.drawOval(20f, -75f, 30f, -65f, p)
             p.color = 0x88f4d58e.toInt()
-            n.drawCircle(0f, -78f, 2.5f + abs(breathe), p)
+            n.drawCircle(0f, -78f, 2.5f + kotlin.math.abs(breathe), p)
             n.restore()
         }
     }
