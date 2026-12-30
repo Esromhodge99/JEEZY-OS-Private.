@@ -41,9 +41,9 @@ class NativeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("jeezy_native", MODE_PRIVATE)
         setContent {
-            var endpoint by remember { mutableStateOf(prefs.getString("endpoint", "") ?: "") }
-            var model by remember { mutableStateOf(prefs.getString("model", "") ?: "") }
-            var key by remember { mutableStateOf("") }
+            var endpoint by remember { mutableStateOf(prefs.getString("endpoint", "https://api.openai.com/v1/chat/completions") ?: "https://api.openai.com/v1/chat/completions") }
+            var model by remember { mutableStateOf(prefs.getString("model", "gpt-6.2-sol") ?: "gpt-6.2-sol") }
+            var key by remember { mutableStateOf(SecureKeyStore.read(this@NativeActivity)) }
             var prompt by remember { mutableStateOf("") }
             var photo by remember { mutableStateOf<Bitmap?>(null) }
             val mic = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -63,7 +63,6 @@ class NativeActivity : ComponentActivity() {
                 else state = ChatState(Phase.ERROR, "Camera permission is required for camera capture")
             }
             var boot by remember { mutableStateOf(true) }
-            LaunchedEffect(Unit) { delay(4200); boot = false }
             var settings by remember { mutableStateOf(false) }
             var systems by remember { mutableStateOf(false) }
             var voiceStudio by remember { mutableStateOf(false) }
@@ -150,9 +149,9 @@ class NativeActivity : ComponentActivity() {
                                         FilterChip(selected = selectedProvider == provider, onClick = {
                                             selectedProvider = provider
                                             when (provider) {
-                                                "OpenAI" -> { endpoint = "https://api.openai.com/v1/chat/completions"; model = "gpt-4.1" }
+                                                "OpenAI" -> { endpoint = "https://api.openai.com/v1/chat/completions"; model = "gpt-6.2-sol" }
                                                 "Gemini" -> { endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"; model = "gemini-2.5-flash" }
-                                                "Grok" -> { endpoint = "https://api.x.ai/v1/chat/completions"; model = "grok-3" }
+                                                "Grok" -> { endpoint = "https://api.x.ai/v1/chat/completions"; model = "grok-4.7" }
                                                 else -> { endpoint = ""; model = "" }
                                             }
                                             prefs.edit().putString("provider", provider).apply()
@@ -160,9 +159,9 @@ class NativeActivity : ComponentActivity() {
                                     }
                                 }
                                 val modelOptions = when (selectedProvider) {
-                                    "OpenAI" -> listOf("gpt-4.1", "gpt-4.1-mini", "gpt-4o", "gpt-4o-mini", "o3-mini")
-                                    "Gemini" -> listOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash")
-                                    "Grok" -> listOf("grok-3", "grok-3-mini", "grok-2-latest")
+                                    "OpenAI" -> listOf("gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna", "gpt-5.6", "gpt-5.5", "gpt-5.4", "gpt-5.4-mini")
+                                    "Gemini" -> listOf("gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.1-pro-preview", "gemini-3-flash-preview", "gemini-2.5-pro")
+                                    "Grok" -> listOf("grok-4.7", "grok-4.6", "grok-4.5")
                                     else -> emptyList()
                                 }
                                 if (modelOptions.isNotEmpty()) {
@@ -174,8 +173,8 @@ class NativeActivity : ComponentActivity() {
                                 OutlinedTextField(endpoint, { endpoint = it }, label = { Text("API endpoint URL (HTTPS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                                 OutlinedTextField(model, { model = it }, label = { Text("Model ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                                 OutlinedTextField(key, { key = it }, label = { Text("API key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                                Button(onClick = { prefs.edit().putString("endpoint", endpoint).putString("model", model).apply(); settings = false }, enabled = endpoint.startsWith("https://") && model.isNotBlank()) { Text("SAVE PROVIDER SETTINGS") }
-                                Text("API key is currently session-only. Keep it private.", color = Color(0xFFE5B85C), fontSize = 11.sp)
+                                Button(onClick = { prefs.edit().putString("endpoint", endpoint).putString("model", model).apply(); SecureKeyStore.write(this@NativeActivity, key); settings = false }, enabled = endpoint.startsWith("https://") && model.isNotBlank()) { Text("SAVE PROVIDER SETTINGS") }
+                                Text("API key is encrypted with Android Keystore on this device.", color = Color(0xFFE5B85C), fontSize = 11.sp)
                             }
                         } else {
                             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
