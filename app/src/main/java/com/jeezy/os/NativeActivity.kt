@@ -119,7 +119,7 @@ class NativeActivity : ComponentActivity() {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems && !voiceStudio) NightBlockScene(state.phase == Phase.RUNNING || assistantSpeaking, spySpeaking && spyTalkEnabled)
+                        } else if (!settings && !systems) NightBlockScene(state.phase == Phase.RUNNING || assistantSpeaking, spySpeaking && spyTalkEnabled)
                         if (!boot) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
                             TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
@@ -280,6 +280,40 @@ class NativeActivity : ComponentActivity() {
                                 }) { Text("Send") }
                                 Button(enabled = state.phase == Phase.RUNNING, onClick = { state = state.cancel(); request?.cancel() }) { Text("Cancel") }
                             }
+                            Button(
+                                enabled = state.phase != Phase.RUNNING && prompt.isNotBlank(),
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    if (!ChatRules.validConfig(endpoint, model)) {
+                                        settings = true
+                                    } else {
+                                        val question = prompt
+                                        prompt = ""
+                                        val history = ChatRules.bound(
+                                            listOf(Turn("system", "You are the hidden Spy character in JEEZY OS. Reply in first person, with a distinct witty Bronx street-side personality. Keep answers concise and never claim to be Jeezy.")) +
+                                                turns + Turn("user", question)
+                                        )
+                                        state = state.start()
+                                        val url = endpoint
+                                        val selected = model
+                                        val token = key
+                                        request = scope.launch {
+                                            try {
+                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, history) }
+                                                ensureActive()
+                                                turns = ChatRules.bound(turns + Turn("user", "[ASK SPY] $question") + Turn("assistant", "SPY: $reply"))
+                                                state = state.done()
+                                                if (voiceOutputEnabled && ttsReady) {
+                                                    activeSpeaker = "spy"
+                                                    speech.voice = offlineVoices.firstOrNull { it.name == selectedSpyVoice }
+                                                    speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "spy-reply")
+                                                }
+                                            } catch (e: CancellationException) { throw e }
+                                            catch (e: Exception) { state = state.fail(e.message ?: "Spy request failed") }
+                                        }
+                                    }
+                                }
+                            ) { Text("ASK SPY DIRECTLY") }
                         }
                     }
                 }
