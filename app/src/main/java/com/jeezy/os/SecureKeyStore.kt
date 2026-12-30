@@ -37,7 +37,8 @@ object SecureKeyStore {
         return try {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val encoded = prefs.getString(VALUE, null) ?: return ""
-            val iv = Base64.decode(prefs.getString(IV, null), Base64.NO_WRAP)
+            val ivText = prefs.getString(IV, null) ?: return ""
+            val iv = Base64.decode(ivText, Base64.NO_WRAP)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
             String(cipher.doFinal(Base64.decode(encoded, Base64.NO_WRAP)), Charsets.UTF_8)
