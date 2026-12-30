@@ -14,6 +14,8 @@ import android.view.TextureView
 import android.view.Surface
 import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.delay
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -75,11 +77,30 @@ fun AutoVoiceListener(enabled: Boolean, busy: Boolean, onSpeech: (String) -> Uni
 fun FrontCameraPreview(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var error by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<TextureView?>(null) }
+    var facePresent by remember { mutableStateOf(false) }
+    LaunchedEffect(preview) {
+        val view = preview ?: return@LaunchedEffect
+        while (true) {
+            delay(750)
+            try {
+                val bitmap = view.getBitmap(160, 120)
+                if (bitmap != null) {
+                    val rgb = bitmap.copy(android.graphics.Bitmap.Config.RGB_565, false)
+                    val faces = arrayOfNulls<android.media.FaceDetector.Face>(3)
+                    facePresent = android.media.FaceDetector(160, 120, 3).findFaces(rgb, faces) > 0
+                    rgb.recycle()
+                    bitmap.recycle()
+                } else facePresent = false
+            } catch (_: Exception) { facePresent = false }
+        }
+    }
     if (error) {
         Text("Front camera unavailable on this device.")
     } else {
         AndroidView(modifier = modifier, factory = {
             TextureView(context).apply {
+                preview = this
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                     var camera: Camera? = null
                     override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
@@ -116,7 +137,9 @@ fun FrontCameraPreview(modifier: Modifier = Modifier) {
             }
         }, onReset = null, onRelease = { view ->
             // Detaching the texture invokes its destruction callback.
+            preview = null
             view.visibility = android.view.View.GONE
         })
+        Text(if (facePresent) "PERSON DETECTED · LOCAL" else "LOOKING FOR A FACE", color = Color(0xFFE5B85C))
     }
 }
