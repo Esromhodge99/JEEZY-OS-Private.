@@ -197,6 +197,7 @@ private class StreetFX {
     private val path = android.graphics.Path()
     private val glow = android.graphics.RadialGradient(0f,0f,1f,0x99ffd18a.toInt(),0x00ffd18a,android.graphics.Shader.TileMode.CLAMP)
     private val matrix = android.graphics.Matrix()
+    private val engine = JeezySceneEngine()
     private val lanes = floatArrayOf(278f,295f)
     private val feet = floatArrayOf(261f,266f,313f,320f)
     private fun wave(t: Double) = sin(t).toFloat()
@@ -246,11 +247,8 @@ private class StreetFX {
         for (sample in 0..20) {
             val time = ((start + duration * sample / 20.0) % 210.0 + 210.0) % 210.0
             for (lane in 0..1) for (i in 0..2) {
-                val kind = (i + lane * 2) % 4
-                val speed = if (kind == 0) 24 else 34
-                val width = if (kind == 0) 94f else 55f
-                val x = ((time * speed + i * 251 + lane * 127) % 900).toFloat() - 110f
-                if (x < 292f && x + width > 198f) return false
+                val vehicle = engine.vehicle(time, lane, i)
+                if (vehicle.x < 292f && vehicle.x + vehicle.width * vehicle.scale > 198f) return false
             }
         }
         return true
@@ -378,13 +376,13 @@ private class StreetFX {
         val y=lanes[lane]
         // Four vehicle designs, alternating directions in separate lanes.
         for(i in 0..2) {
-            val kind=(i+lane*2)%4
+            val vehicle = engine.vehicle(t, lane, i)
+            val kind = vehicle.kind
             val bus=kind==0; val taxi=kind==1; val police=kind==3
-            val w=if(bus) 94f else 55f
-            val h=if(bus) 23f else 13f
-            val travel=((t*(if(bus) 24 else 34)+i*251+lane*127)%900).toFloat()
-            val x=travel-110f
-            val depthScale=if(foreground) 1f else .88f
+            val w=vehicle.width
+            val h=vehicle.height
+            val x=vehicle.x
+            val depthScale=vehicle.scale
             n.save()
             n.translate(x,y+wave(t*5+i)*.65f)
             n.scale(depthScale,depthScale)
@@ -659,5 +657,27 @@ private class DistrictArt {
             n.drawPath(path,p)
         }
         p.style=Paint.Style.FILL
+    }
+}
+
+
+/**
+ * Fixed-camera scene simulation. The renderer and crossing planner share
+ * vehicle positions and dimensions. This is not a GPU or rigid-body engine.
+ */
+internal class JeezySceneEngine {
+    data class Vehicle(val kind: Int, val x: Float, val width: Float,
+                       val height: Float, val scale: Float)
+
+    fun vehicle(time: Double, lane: Int, index: Int): Vehicle {
+        require(lane in 0..1 && index in 0..2)
+        val kind = (index + lane * 2) % 4
+        val bus = kind == 0
+        val speed = if (bus) 24.0 else 34.0
+        val distance = time * speed + index * 251 + lane * 127
+        val wrapped = ((distance % 900.0) + 900.0) % 900.0
+        return Vehicle(kind, wrapped.toFloat() - 110f,
+            if (bus) 94f else 55f, if (bus) 23f else 13f,
+            if (lane == 1) 1f else .88f)
     }
 }
