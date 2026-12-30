@@ -202,6 +202,17 @@ class NativeActivity : ComponentActivity() {
                 speech.setPitch(pitch)
                 speech.setSpeechRate(rate)
             }
+            val voiceStylePrompt = when {
+                voicePreset.startsWith("Bronx") || voicePreset.startsWith("Brooklyn") || voicePreset.startsWith("Queens") || voicePreset.startsWith("NYC") ->
+                    "Use an original New York conversational rhythm: brisk, confident, warm, and natural. Do not imitate a real person."
+                voicePreset.contains("Cartoon") || voicePreset.contains("Goofy") || voicePreset.contains("Sidekick") ->
+                    "Use an original animated-comedy cadence with expressive timing and playful emphasis. Do not imitate a known character."
+                voicePreset.contains("Deadpan") || voicePreset.contains("Sarcasm") || voicePreset.contains("Dry") ->
+                    "Use dry understated humor, precise timing, and a measured pace."
+                voicePreset.contains("Hype") || voicePreset.contains("Excited") || voicePreset.contains("Sports") ->
+                    "Use energetic upbeat delivery with clear punchy phrases."
+                else -> "Use a distinct original comedic archetype, clear diction, and expressive pacing."
+            }
             DisposableEffect(speech) { onDispose { speech.stop(); speech.shutdown() } }
             val audioManager = remember { getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager }
             val speechFocus = remember {
@@ -342,7 +353,7 @@ class NativeActivity : ComponentActivity() {
                     state = state.start()
                     requestStartedAt = android.os.SystemClock.elapsedRealtime()
                     activeSpeaker = "jeezy"
-                    val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy: confident, witty, direct. Use conversation context. Never claim actions you did not perform.")) + turns, limit = 19)
+                    val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy: confident, witty, direct. Use conversation context. Never claim actions you did not perform. Spoken style: $voiceStylePrompt")) + turns, limit = 19)
                     val url = endpoint; val selected = model; val token = key
                     request = scope.launch {
                         try {
@@ -370,7 +381,7 @@ class NativeActivity : ComponentActivity() {
                                         state = state.start()
                                         requestStartedAt = android.os.SystemClock.elapsedRealtime()
                                         activeSpeaker = "jeezy"
-                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy: confident, witty, direct. Use conversation context. Never claim actions you did not perform.")) + turns, limit = 19)
+                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy: confident, witty, direct. Use conversation context. Never claim actions you did not perform. Spoken style: $voiceStylePrompt")) + turns, limit = 19)
                                         val url = endpoint; val selected = model; val token = key
                                         request = scope.launch {
                                             try {
@@ -696,7 +707,7 @@ class NativeActivity : ComponentActivity() {
                                         activeSpeaker = "jeezy"
                                         state = state.start()
                                         requestStartedAt = android.os.SystemClock.elapsedRealtime()
-                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy: confident, witty, direct. Use conversation context. Never claim actions you did not perform.")) + turns, limit = 19)
+                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy: confident, witty, direct. Use conversation context. Never claim actions you did not perform. Spoken style: $voiceStylePrompt")) + turns, limit = 19)
                                         val url = endpoint
                                         val selected = model
                                         val token = key
