@@ -8,13 +8,21 @@ import java.net.URL
 class ChatClient {
     fun listModels(endpoint: String, key: String): List<String> {
         require(endpoint.startsWith("https://")) { "Model discovery requires HTTPS." }
-        val base = endpoint.substringBeforeLast("/chat/completions").trimEnd('/')
-        val connection = URL("$base/models").openConnection() as HttpURLConnection
+        val isGemini = endpoint.contains("generativelanguage.googleapis.com")
+        val modelsUrl = if (isGemini) {
+            "https://generativelanguage.googleapis.com/v1beta/models"
+        } else {
+            "${endpoint.substringBeforeLast("/chat/completions").trimEnd('/')}/models"
+        }
+        val connection = URL(modelsUrl).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "GET"
             connection.connectTimeout = 12000
             connection.readTimeout = 20000
-            if (key.isNotBlank()) connection.setRequestProperty("Authorization", "Bearer $key")
+            if (key.isNotBlank()) {
+                if (isGemini) connection.setRequestProperty("x-goog-api-key", key)
+                else connection.setRequestProperty("Authorization", "Bearer $key")
+            }
             connection.setRequestProperty("Accept", "application/json")
             val status = connection.responseCode
             if (status !in 200..299) throw IllegalStateException("Model list HTTP $status")
@@ -26,8 +34,15 @@ class ChatClient {
             }
             return (0 until array.length()).mapNotNull { index ->
                 val item = array.optJSONObject(index) ?: return@mapNotNull null
-                item.optString("id").takeIf { it.isNotBlank() }
+                if (isGemini) {
+                    val methods = item.optJSONArray("supportedGenerationMethods")
+                    if (methods != null && (0 until methods.length()).none { methods.optString(it) == "generateContent" }) {
+                        return@mapNotNull null
+                    }
+                }
+                val raw = item.optString("id").takeIf { it.isNotBlank() }
                     ?: item.optString("name").takeIf { it.isNotBlank() }
+                raw?.removePrefix("models/")?.takeIf { it.isNotBlank() }
             }.distinct().sorted()
         } finally {
             connection.disconnect()
