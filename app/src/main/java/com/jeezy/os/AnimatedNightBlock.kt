@@ -78,7 +78,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
     }
     Canvas(modifier.fillMaxWidth().aspectRatio(530f / 440f).clipToBounds()
         .pointerInput(crowdDensity, onNpcTap) {
-            androidx.compose.foundation.gestures.detectTapGestures { tap ->
+            detectTapGestures { tap ->
                 val sx = tap.x / size.width * 530f
                 val sy = tap.y / size.height * 440f
                 if (crowdDensity != "Off") {
