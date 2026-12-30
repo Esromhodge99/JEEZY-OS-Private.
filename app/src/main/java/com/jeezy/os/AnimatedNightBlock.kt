@@ -105,8 +105,9 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
                 else -> 0f
             }
             n.rotate((sin(t * 0.8) * 1.4).toFloat() + reactionTilt, 265f, 325f)
-            val frame = if (elapsed % 4200L in 0L..140L) 3 else if (talking && elapsed % 300L < 150L) 4 else 2
+            val frame = if (!talking && elapsed % 4200L in 0L..140L) 3 else 2
             n.drawBitmap(layers[frame], null, rect, p)
+            if (talking) drawViseme(n, p, t)
             if (reaction.isNotEmpty() && !talking) drawReaction(n, p, reaction, reactionPath)
             n.restore()
             n.restore() // Frame is drawn in viewport coordinates.
@@ -122,6 +123,34 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
 
         }
     }
+}
+
+// Procedural syllable pulse for the current non-streaming TTS interface.
+private fun drawViseme(n: NativeCanvas, p: Paint, t: Double) {
+    val phase = (t * 5.4) % 5.0
+    val widths = floatArrayOf(28f, 25f, 13f, 30f, 32f, 28f)
+    val heights = floatArrayOf(2f, 7f, 12f, 15f, 5f, 2f)
+    val i = phase.toInt()
+    val f = (phase - i).toFloat()
+    val smooth = f * f * (3f - 2f * f)
+    val w = widths[i] + (widths[i+1] - widths[i]) * smooth
+    val h = heights[i] + (heights[i+1] - heights[i]) * smooth
+    val jaw = h * .16f
+    p.style = Paint.Style.FILL
+    // Cover the closed lip in the portrait's coordinate space.
+    p.color = 0xff392725.toInt()
+    n.drawOval(225f, 264f, 305f, 305f + jaw, p)
+    p.color = 0xff864047.toInt()
+    n.drawOval(265f-w-2f, 278f-h*.55f, 265f+w+2f, 278f+h+3f, p)
+    p.color = 0xff241619.toInt()
+    n.drawOval(265f-w, 278f-h*.35f, 265f+w, 278f+h, p)
+    if (w > 18f) {
+        p.color = 0xffdfb64f.toInt()
+        n.drawRoundRect(265f-w+4f, 277f-h*.25f, 265f+w-4f, 280f+h*.12f, 2f, 2f, p)
+    }
+    p.color = 0xff302221.toInt()
+    p.strokeWidth = 1.5f
+    n.drawLine(250f, 307f+jaw, 280f, 307f+jaw, p)
 }
 
 private fun drawSpySpeech(canvas: NativeCanvas, paint: Paint, time: Double) {
@@ -299,24 +328,65 @@ private class StreetFX {
             val stride = if(moving) wave(phase)*7f*scale else 0f
             val bob = if(moving) abs(wave(phase))*1.5f*scale else 0f
             p.color=0x66050810; n.drawOval(x-9f*scale,y-2f,x+9f*scale,y+3f*scale,p)
-            p.color=0xff18212d.toInt()
-            n.drawRoundRect(x-5f*scale+stride,y-19f*scale,x-1f*scale+stride,y,2f,2f,p)
-            n.drawRoundRect(x+1f*scale-stride,y-19f*scale,x+5f*scale-stride,y,2f,2f,p)
-            p.color=if(i%2==0) 0xff46566b.toInt() else 0xff694b43.toInt()
-            n.drawRoundRect(x-7f*scale,y-35f*scale-bob,x+7f*scale,y-17f*scale-bob,3f,3f,p)
-            p.color=0xff303847.toInt()
-            val gesture = if(mood == Mood.TALK || mood == Mood.PHONE || mood == Mood.REACT) (2f+wave(t*2+i)*2f)*scale else 0f
-            n.drawRoundRect(x-10f*scale-stride*.5f,y-33f*scale-bob,x-6f*scale-stride*.5f,y-19f*scale-bob,2f,2f,p)
-            n.drawRoundRect(x+6f*scale+stride*.5f,y-33f*scale-bob-gesture,x+10f*scale+stride*.5f,y-19f*scale-bob-gesture,2f,2f,p)
-            if(mood == Mood.PHONE) {
-                p.color=0xffa5c9db.toInt()
-                n.drawRect(x+7f*scale,y-28f*scale-gesture,x+11f*scale,y-23f*scale-gesture,p)
-            }
-            val look = if(mood == Mood.TALK || mood == Mood.REACT) a.dir*1.5f*scale else 0f
-            p.color=0xffa4785b.toInt(); n.drawCircle(x+look,y-41f*scale-bob,6f*scale,p)
-            p.color=0xff191b22.toInt(); n.drawArc(x-7f*scale+look,y-48f*scale-bob,x+7f*scale+look,y-35f*scale-bob,180f,180f,true,p)
+            drawPed(n, p, x, y, scale * 1.22f, stride, bob, mood, i, a.dir)
+
         }
         if (near) chase(n,p,t)
+    }
+    // Shared outlined full-body rig; local coordinates are relative to ground contact.
+    private fun drawPed(n: NativeCanvas, p: Paint, x: Float, y: Float, scale: Float,
+                        stride: Float, bob: Float, mood: Mood, id: Int, dir: Float) {
+        n.save()
+        n.translate(x, y)
+        n.scale(scale * dir, scale)
+        p.style = Paint.Style.FILL
+        val ink = 0xff171b24.toInt()
+        val skin = when (id % 3) { 0 -> 0xffae7958.toInt(); 1 -> 0xffd0a17c.toInt(); else -> 0xff80513e.toInt() }
+        val coat = when (id % 4) { 0 -> 0xff485d71.toInt(); 1 -> 0xff845e49.toInt(); 2 -> 0xff4e6758.toInt(); else -> 0xff34455c.toInt() }
+        val step = stride * .55f
+        fun limb(x1: Float, y1: Float, x2: Float, y2: Float, width: Float, color: Int) {
+            p.style = Paint.Style.STROKE
+            p.strokeCap = Paint.Cap.ROUND
+            p.color = ink; p.strokeWidth = width + 2f; n.drawLine(x1,y1,x2,y2,p)
+            p.color = color; p.strokeWidth = width; n.drawLine(x1,y1,x2,y2,p)
+            p.style = Paint.Style.FILL
+        }
+        for (side in listOf(-1f, 1f)) {
+            val knee = side * step * .6f
+            limb(side*3f,-20f,side*3f+knee,-10f,5f,0xff303e50.toInt())
+            limb(side*3f+knee,-10f,side*3f+side*step,-2f,4f,0xff263444.toInt())
+            p.color=ink; n.drawRoundRect(side*3f+side*step-3f,-4f,side*3f+side*step+6f,1f,2f,2f,p)
+            p.color=0xffa6a5a0.toInt(); n.drawRect(side*3f+side*step-2f,-1f,side*3f+side*step+5f,0f,p)
+        }
+        n.translate(0f,-bob)
+        p.color=ink; n.drawRoundRect(-9f,-36f,9f,-17f,5f,5f,p)
+        p.color=coat; n.drawRoundRect(-7.5f,-35f,7.5f,-19f,4f,4f,p)
+        p.color=0x55405060; n.drawRoundRect(2f,-33f,7f,-20f,2f,2f,p)
+        if (id % 4 == 1) {
+            p.color=ink; p.strokeWidth=1f
+            for (j in 0..2) n.drawLine(-7f,-30f+j*4f,7f,-30f+j*4f,p)
+        }
+        if (id % 4 == 0) {
+            p.color=coat; n.drawOval(-9f,-39f,8f,-30f,p)
+            p.color=0xffa2a6a5.toInt(); n.drawLine(0f,-32f,0f,-22f,p)
+        }
+        val gesture = if (mood == Mood.PHONE || mood == Mood.TALK || mood == Mood.REACT) 5f else 0f
+        for (side in listOf(-1f,1f)) {
+            val swing=side*step*.7f
+            limb(side*8f,-32f,side*10f+swing,-25f,4.5f,coat)
+            limb(side*10f+swing,-25f,side*9f+swing,-19f-gesture,3.5f,coat)
+            p.color=skin; n.drawCircle(side*9f+swing,-18f-gesture,2.4f,p)
+        }
+        p.color=skin; n.drawRect(-3f,-40f,3f,-34f,p)
+        p.color=ink; n.drawOval(-7f,-50f,7f,-36f,p)
+        p.color=skin; n.drawOval(-5.5f,-48f,5.5f,-37f,p)
+        p.color=ink; n.drawArc(-7f,-51f,7f,-41f,180f,180f,true,p)
+        n.drawCircle(3f,-43f,1f,p)
+        if (id == 7) {
+            p.color=0xff263b52.toInt(); n.drawRoundRect(-8f,-51f,8f,-46f,2f,2f,p)
+            p.color=0xffd8b46c.toInt(); n.drawCircle(2f,-48f,1.5f,p)
+        }
+        n.restore()
     }
     private fun chase(n: NativeCanvas, p: Paint, t: Double) {
         val q = (t % 70.0 - 32.0).toFloat()
@@ -332,19 +402,7 @@ private class StreetFX {
             val bob = abs(stride) * .25f
             p.color = 0x770a1017
             n.drawOval(x-8f,y-2f,x+10f,y+2f,p)
-            p.color = 0xff202b39.toInt()
-            p.strokeWidth = 3f
-            n.drawLine(x,y-14f,x+stride,y,p)
-            n.drawLine(x+2f,y-14f,x-stride,y,p)
-            p.color = if(j==0) 0xff765347.toInt() else 0xff263e59.toInt()
-            n.drawRoundRect(x-4f,y-31f-bob,x+6f,y-13f-bob,3f,3f,p)
-            n.drawLine(x+3f,y-26f-bob,x+9f+stride,y-19f-bob,p)
-            p.color = 0xffb78b6b.toInt()
-            n.drawCircle(x+3f,y-36f-bob,5f,p)
-            if(j>0) {
-                p.color = 0xff24354b.toInt()
-                n.drawRect(x-3f,y-42f-bob,x+9f,y-38f-bob,p)
-            }
+            drawPed(n, p, x, y, 1.05f, stride, bob, Mood.CROSS, if (j == 0) 0 else 7, 1f)
             p.color = 0x55c2b9aa
             n.drawOval(x-15f,y-2f,x-7f,y+1f,p)
             if(j==2) {
