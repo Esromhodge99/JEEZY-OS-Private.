@@ -31,6 +31,13 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             }
         }
     }
+    val streetMotion = remember(context) {
+        val composition = com.airbnb.lottie.LottieCompositionFactory.fromAssetSync(context, "jeezy_street_motion.json").value
+        com.airbnb.lottie.LottieDrawable().apply {
+            if (composition != null) setComposition(composition)
+            setBounds(0, 0, 530, 440)
+        }
+    }
     var elapsed by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         val start = withFrameMillis { it }
@@ -66,6 +73,8 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             }
 
             // Wind-driven street debris and a fictional, non-graphic police pursuit.
+            streetMotion.progress = ((t % 2.0) / 2.0).toFloat()
+            streetMotion.draw(n)
             drawStreetMotion(n, p, t)
             drawNeighborhoodCycle(n, p, t)
             // Fine rain remains behind the foreground character.
@@ -282,11 +291,11 @@ private fun drawReaction(n: NativeCanvas, p: Paint, reaction: String) {
 }
 
 
-/** A 120-second fictional neighborhood cycle. Events stay distant and non-graphic.
+/** A 210-second fictional neighborhood cycle. Events stay distant and non-graphic.
  * The scene clock pauses naturally when the composable leaves composition.
  */
 private fun drawNeighborhoodCycle(n: NativeCanvas, p: Paint, t: Double) {
-    val phase = (t % 120.0).toFloat()
+    val phase = (t % 210.0).toFloat()
     p.style = Paint.Style.FILL
     // Slow flickering storefront lights and an overhead lamp.
     val lamp = (120 + 35 * sin(t * 1.7)).toInt().coerceIn(0, 255)
