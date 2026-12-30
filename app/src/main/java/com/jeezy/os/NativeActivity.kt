@@ -170,7 +170,7 @@ class NativeActivity : ComponentActivity() {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = FontFamily.Serif)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems && !voiceStudio && !videoChat && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking && spyTalkEnabled, Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 260.dp).fillMaxWidth())
+                        } else if (!settings && !systems && !voiceStudio && !videoChat && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking, Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 260.dp).fillMaxWidth())
                         if (!boot && !settings && !systems && !voiceStudio && !videoChat) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
                             TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
@@ -184,7 +184,7 @@ class NativeActivity : ComponentActivity() {
                         } else if (videoChat) {
                             Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("JEEZY / VIDEO CHAT", color = Color(0xFFE5B85C))
-                                AnimatedNightBlock(assistantSpeaking, spySpeaking && spyTalkEnabled, if (facePresent) reactionFor(turns.lastOrNull { it.role == "user" }?.content ?: "").ifEmpty { "attentive" } else "")
+                                AnimatedNightBlock(assistantSpeaking, spySpeaking, if (facePresent) reactionFor(turns.lastOrNull { it.role == "user" }?.content ?: "").ifEmpty { "attentive" } else "")
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("YOUR FRONT CAMERA")
                                     TextButton(onClick = {
