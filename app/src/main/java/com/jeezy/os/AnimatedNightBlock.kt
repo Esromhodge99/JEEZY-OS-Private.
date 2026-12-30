@@ -25,8 +25,15 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             val svg = context.assets.open(name).use { com.caverock.androidsvg.SVG.getFromInputStream(it) }
             svg.setDocumentWidth(530f)
             svg.setDocumentHeight(440f)
-            Bitmap.createBitmap(1060, 880, Bitmap.Config.ARGB_8888).also {
-                svg.renderToCanvas(NativeCanvas(it), RectF(0f, 0f, 1060f, 880f))
+            // AndroidSVG's document size is 530 x 440. Render in that
+            // coordinate space, explicitly scaling the raster canvas to 2x.
+            // A larger bitmap alone does not scale the SVG document.
+            Bitmap.createBitmap(1060, 880, Bitmap.Config.ARGB_8888).also { bitmap ->
+                val raster = NativeCanvas(bitmap)
+                raster.save()
+                raster.scale(bitmap.width / 530f, bitmap.height / 440f)
+                svg.renderToCanvas(raster, RectF(0f, 0f, 530f, 440f))
+                raster.restore()
             }
         }
     }
@@ -53,6 +60,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             n.save()
             n.scale(scaleX, scaleY)
             n.clipRect(rect)
+            // Explicit destination covers the entire shared scene viewport.
             n.drawBitmap(layers[0], null, rect, p)
 
             // Moving saucer, soft engine glow and a short volumetric beam.
