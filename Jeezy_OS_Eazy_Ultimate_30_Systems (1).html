@@ -72,7 +72,25 @@
 </style><style>
 .pedestrian{animation:streetWalk 19s linear infinite;transform-box:fill-box;transform-origin:center}.walkB{animation-duration:24s;animation-direction:reverse}.step{transform-box:fill-box;transform-origin:50% 10%;animation:footstep .55s ease-in-out infinite alternate}.lookoutEyes{transform-box:fill-box;transform-origin:center;animation:lookBlink 4.8s infinite}.wind{animation:windDrift 4s ease-in-out infinite alternate}@keyframes streetWalk{0%{translate:-55px 0}100%{translate:100px 0}}@keyframes footstep{from{rotate:-5deg}to{rotate:5deg}}@keyframes lookBlink{0%,39%,43%,75%,79%,100%{scale:1 1}41%,77%{scale:1 .08}}@keyframes windDrift{from{transform:translateX(-8px);opacity:.2}to{transform:translateX(12px);opacity:.5}}
 </style></head><body>
-<div class="boot" id="boot"><svg class="sig" viewBox="0 0 100 100" aria-label="Jeezy signature logo" role="img"><path fill="none" stroke="currentColor" stroke-width="5" d="M50 3 91 26v48L50 97 9 74V26Z"/><path fill="currentColor" d="M35 26h38v9H58v28c0 13-8 20-21 20-10 0-18-5-21-13l10-5c2 5 6 8 11 8 6 0 9-4 9-10V35H35Z"/></svg><h2>JEEZY OS</h2><div class="bootline">EAZY EDITION · STREET CHARACTER ENGINE INITIALIZING</div><div class="bootbar"></div><button id="skipBoot">Enter system</button></div>
+<div class="boot" id="boot" aria-label="JEEZY OS startup">
+<style>
+#boot{z-index:2147483647;background:radial-gradient(ellipse at 50% 42%,#292013 0%,#100f12 38%,#05070c 76%);color:#f1d28b;gap:12px;align-content:center}
+#boot .bootmark{width:clamp(100px,28vw,170px);height:auto;margin:auto;filter:drop-shadow(0 0 15px #c99a4b66);animation:bootEmblem 2.2s ease-in-out 1 both}
+#boot h2{font-size:clamp(22px,5vw,36px);letter-spacing:.12em;color:#f4d690}
+#boot .bootline{color:#c2aa7a;letter-spacing:.22em;font-size:11px}
+#boot .bootbar{background:#302719;width:150px;height:2px}
+#boot .bootbar:after{background:#e9c373;animation:load 2.2s linear 1 both}
+#boot button{justify-self:center;background:transparent;border:1px solid #665535;color:#e5cb92;font-size:12px;padding:8px 15px}
+@keyframes bootEmblem{0%{opacity:0;transform:scale(.88)}30%{opacity:1;transform:scale(1)}70%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#boot .bootmark,#boot .bootbar:after{animation:none!important}#boot .bootbar:after{width:100%}}
+</style>
+<svg class="bootmark" viewBox="0 0 160 160" role="img" aria-label="Golden Anunnaki-inspired cross emblem">
+<defs><linearGradient id="bootGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b4"/><stop offset=".5" stop-color="#d5a34e"/><stop offset="1" stop-color="#92602c"/></linearGradient></defs>
+<g fill="none" stroke="url(#bootGold)"><circle cx="80" cy="80" r="66" stroke-width="1.5"/><circle cx="80" cy="80" r="59" stroke-width=".8" stroke-dasharray="3 5"/><path d="M80 4v10m0 132v10M4 80h10m132 0h10" stroke-width="2"/></g>
+<path d="M72 25h16v32l25-10 8 12-29 14 29 14-8 12-25-10v43l-8 13-8-13V89L47 99l-8-12 29-14-29-14 8-12 25 10z" fill="url(#bootGold)" stroke="#f5d78d" stroke-width="1.5"/>
+<path d="M80 39v87M51 58l29 15 29-15M51 89l29-16 29 16" fill="none" stroke="#69491e" stroke-width="2"/>
+<path d="M80 62l10 11-10 11-10-11z" fill="#fff0ba"/>
+</svg><h2>@eazyjesuz</h2><div class="bootline">JEEZY OS · INITIALIZING</div><div class="bootbar"></div><button id="skipBoot">Enter system</button></div>
 <header><div class="brand"><svg class="sig" viewBox="0 0 100 100" aria-label="Jeezy signature logo" role="img"><path fill="none" stroke="currentColor" stroke-width="5" d="M50 3 91 26v48L50 97 9 74V26Z"/><path fill="currentColor" d="M35 26h38v9H58v28c0 13-8 20-21 20-10 0-18-5-21-13l10-5c2 5 6 8 11 8 6 0 9-4 9-10V35H35Z"/></svg><h1>JEEZY <span style="font-size:.55em;letter-spacing:2px">OS</span></h1></div><button id="settings">Settings</button></header>
 <main><section class="visual" id="visual" data-state="idle"><div class="orb face" id="face" data-mood="neutral" role="img" aria-label="Jeezy: neutral expression">
 <svg viewBox="-145 -105 530 440" aria-hidden="true" class="portrait">
@@ -87,7 +105,7 @@
 <radialGradient id="hair"><stop stop-color="#343035"/><stop offset=".65" stop-color="#18171c"/><stop offset="1" stop-color="#08090c"/></radialGradient>
 <pattern id="curls" width="17" height="15" patternUnits="userSpaceOnUse"><path d="M2 9 Q0 2 7 2 Q15 3 12 10 Q8 14 5 9" fill="none" stroke="#51464a" stroke-width="1.5" opacity=".65"/></pattern>
 <g id="handOpen"><path d="M-12 20 L-17 5 -22 -9 Q-22 -15 -17 -13 L-9 -3 -11 -25 Q-10 -31 -5 -27 L0 -9 1 -32 Q4 -37 8 -32 L9 -10 13 -27 Q17 -31 20 -26 L18 -7 23 -17 Q28 -20 29 -14 L25 5 Q22 17 12 23Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-7 4 Q4 -1 14 5 M-4 11 Q6 7 15 11" fill="none" stroke="#4b3029" stroke-width="2"/></g>
-<g id="handMad"><path d="M-12 22 L-19 7 Q-23 -3 -16 -9 L-8 -8 L-6 -25 Q-5 -34 1 -34 Q7 -34 7 -25 L7 -7 L12 -13 Q18 -17 21 -10 Q27 -14 30 -6 L30 7 Q28 19 15 24Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-15 -3 Q-8 -7 -3 0 L5 6 M10 -6 L14 1 M21 -5 L24 1" fill="none" stroke="#422b25" stroke-width="2"/></g>
+<g id="handMad"><path d="M-13 22 Q-21 15 -21 4 L-20 -5 Q-18 -12 -12 -11 Q-8 -11 -6 -6 L-6 -31 Q-6 -39 0 -39 Q6 -39 6 -31 L7 -10 Q12 -17 17 -12 Q22 -14 25 -8 Q30 -7 29 0 L28 10 Q26 20 14 24 Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5" stroke-linejoin="round"/><path d="M-18 -4 Q-12 -9 -6 -3 L3 4 Q7 9 2 12 Q-3 13 -9 7 L-15 4 M8 -9 L9 1 Q13 6 17 2 L17 -8 M18 -8 L19 2 Q23 6 26 2 M-4 -30 Q0 -33 4 -30 L4 -25 Q0 -23 -4 -25Z" fill="none" stroke="#422b25" stroke-width="2" stroke-linecap="round"/></g>
 <g id="handFist"><path d="M-12 22 L-19 2 Q-21 -8 -14 -10 Q-9 -16 -4 -10 Q2 -17 7 -10 Q14 -15 18 -8 Q25 -8 25 1 L23 12 12 23Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-13 -3 L-4 5 5 5 M-4 -9 L-3 -2 M7 -9 L8 -2 M17 -7 L18 0" fill="none" stroke="#422b25" stroke-width="2"/></g>
 </defs>
 <defs>
@@ -163,11 +181,11 @@
 <label>Model ID</label><input id="model" placeholder="Model name">
 <label>AI provider API key (encrypted on this device)</label><input id="key" type="password" autocomplete="off">
 <label>System prompt</label><textarea id="prompt" rows="12"></textarea>
-<label>Voice output</label><select id="tts"><option value="browser">Browser speech</option><option value="eleven">ElevenLabs</option><option value="off">Off</option></select>
-<label>Browser voice</label><select id="voice"></select>
+<label>Voice output</label><select id="tts"><option value="browser">Browser speech</option><option value="eleven">ElevenLabs</option><option value="openai">OpenAI Speech</option><option value="google">Google Cloud TTS</option><option value="azure">Microsoft Azure TTS (East US)</option><option value="off">Off</option></select>
+<label>Extra voice provider keys (encrypted on Android)</label><input id="ttsOpenaiKey" type="password" autocomplete="off" placeholder="OpenAI speech key"><input id="ttsGoogleKey" type="password" autocomplete="off" placeholder="Google Cloud TTS key"><input id="ttsAzureKey" type="password" autocomplete="off" placeholder="Azure Speech key (East US)"><p class="hint">Cloud voices require provider credentials and may incur charges. Azure key must be for East US.</p><label>Browser voice</label><select id="voice"></select>
 <label>ElevenLabs API key (encrypted on this device)</label><input id="elevenKey" type="password" autocomplete="off">
 <label>Jeezy ElevenLabs voice ID</label><input id="elevenVoice" placeholder="Jeezy voice ID"><label>Spy ElevenLabs voice ID (optional, separate voice)</label><input id="spyVoice" placeholder="Paste a different ElevenLabs voice ID for Spy"><button type="button" id="spyVoiceTest">Test Spy voice</button>
-<label class="check"><input id="hands" type="checkbox">Hands-free: listen again after reply</label>
+<label class="check"><input id="hands" type="checkbox">Hands-free: automatically listen while app is open</label>
 <p class="hint">AI and ElevenLabs API keys are encrypted with Android Keystore and stored on this device. They are not included in exports. Cloud providers receive prompts and relevant conversation context when used.</p>
 <div class="tools"><button id="save" class="primary">Save settings</button><button id="cancel">Cancel</button></div></dialog>
 <dialog id="notesDlg"><h2>Personal notes</h2><textarea id="notes" rows="10" placeholder="Things Jeezy should remember..."></textarea><div class="tools"><button id="saveNotes" class="primary">Save notes</button><button id="closeNotes">Close</button></div></dialog>
@@ -242,10 +260,10 @@ function add(role,content){let d=document.createElement('div');d.className='msg 
 function render(){ dashboard(); $('log').replaceChildren();if(!history.length)add('Jeezy',(cfg.owner||'Eazy')+', Jeezy is online. Your personal system is ready. What are we working on?');else history.forEach(m=>add(m.role==='user'?'You':m.role==='spy'?'Spy':'Jeezy',m.content))}
 function voicesLoad(){voices=window.speechSynthesis?.getVoices()||[];let s=$('voice');s.replaceChildren(new Option('Default voice',''));voices.forEach(v=>s.add(new Option(v.name+' ('+v.lang+')',v.voiceURI)));s.value=cfg.voice||''}
 if(window.speechSynthesis){voicesLoad();speechSynthesis.onvoiceschanged=voicesLoad}
-function openSettings(){for(let k of ['provider','base','model','prompt','tts','elevenVoice','spyVoice','voice'])$(k).value=cfg[k]||'';$('owner').value=cfg.owner||'Eazy';$('accent').value=cfg.accent||'#38d8ff';$('key').value=key;$('elevenKey').value=elevenKey;$('hands').checked=cfg.hands;$('settingsDlg').showModal()}
+function openSettings(){for(let p of ['openai','google','azure']){let el=$('tts'+p[0].toUpperCase()+p.slice(1)+'Key');el.value=window.JeezySecureStore?.getSecret('tts:'+p)||'';}for(let k of ['provider','base','model','prompt','tts','elevenVoice','spyVoice','voice'])$(k).value=cfg[k]||'';$('owner').value=cfg.owner||'Eazy';$('accent').value=cfg.accent||'#38d8ff';$('key').value=key;$('elevenKey').value=elevenKey;$('hands').checked=cfg.hands;$('settingsDlg').showModal()}
 $('settings').onclick=openSettings;$('cancel').onclick=()=>$('settingsDlg').close();$('spyVoiceTest').onclick=()=>{if(cfg.tts!=='eleven'){add('System','Choose ElevenLabs under Voice output first, then save settings.');return}let testKey=$('elevenKey').value.trim()||elevenKey,voiceId=$('spyVoice').value.trim()||$('elevenVoice').value.trim();if(!testKey||!voiceId){add('System','Enter the ElevenLabs API key and a Spy voice ID first.');return}elevenKey=testKey;let token=++epoch;speak('This is the Spy. Jeezy, stop asking questions.',token,voiceId,'spy')};
 $('provider').onchange=()=>{let name=$('provider').value,p=presets[name];$('base').value=p[0];$('model').value=p[1];key=window.JeezySecureStore?.getSecret('ai:'+name)||'';$('key').value=key};
-$('save').onclick=()=>{for(let k of ['provider','base','model','prompt','tts','voice','elevenVoice','spyVoice'])cfg[k]=$(k).value.trim();cfg.owner=$('owner').value.trim()||'Eazy';cfg.accent=$('accent').value;cfg.hands=$('hands').checked;key=$('key').value.trim();elevenKey=$('elevenKey').value.trim();if(!window.JeezySecureStore||typeof window.JeezySecureStore.setSecret!=='function'){add('System','Secure Android storage is unavailable. Close and reopen the app, then try again. Your keys were not saved.');return}try{if(key){let savedAI=window.JeezySecureStore.setSecret('ai:'+cfg.provider,key);if(savedAI!==true||window.JeezySecureStore.getSecret('ai:'+cfg.provider)!==key){add('System','AI key could not be verified in Android secure storage. Try again.');return}}if(elevenKey){let savedEleven=window.JeezySecureStore.setSecret('elevenlabs',elevenKey);if(savedEleven!==true||window.JeezySecureStore.getSecret('elevenlabs')!==elevenKey){add('System','ElevenLabs key could not be verified in Android secure storage. Try again.');return}}write('config',cfg);auto=cfg.hands;key=window.JeezySecureStore.getSecret('ai:'+cfg.provider)||'';elevenKey=window.JeezySecureStore.getSecret('elevenlabs')||'';dashboard();$('settingsDlg').close();add('System','Settings and API credentials saved securely on this Android device.')}catch(e){add('System','Secure save error: '+e.message)}};
+$('save').onclick=()=>{for(let p of ['openai','google','azure']){let el=$('tts'+p[0].toUpperCase()+p.slice(1)+'Key');if(!window.JeezySecureStore?.setSecret('tts:'+p,el.value.trim())){add('System','Could not save voice key securely.');return;}}for(let k of ['provider','base','model','prompt','tts','voice','elevenVoice','spyVoice'])cfg[k]=$(k).value.trim();cfg.owner=$('owner').value.trim()||'Eazy';cfg.accent=$('accent').value;cfg.hands=$('hands').checked;key=$('key').value.trim();elevenKey=$('elevenKey').value.trim();if(!window.JeezySecureStore||typeof window.JeezySecureStore.setSecret!=='function'){add('System','Secure Android storage is unavailable. Close and reopen the app, then try again. Your keys were not saved.');return}try{if(key){let savedAI=window.JeezySecureStore.setSecret('ai:'+cfg.provider,key);if(savedAI!==true||window.JeezySecureStore.getSecret('ai:'+cfg.provider)!==key){add('System','AI key could not be verified in Android secure storage. Try again.');return}}if(elevenKey){let savedEleven=window.JeezySecureStore.setSecret('elevenlabs',elevenKey);if(savedEleven!==true||window.JeezySecureStore.getSecret('elevenlabs')!==elevenKey){add('System','ElevenLabs key could not be verified in Android secure storage. Try again.');return}}write('config',cfg);auto=cfg.hands;key=window.JeezySecureStore.getSecret('ai:'+cfg.provider)||'';elevenKey=window.JeezySecureStore.getSecret('elevenlabs')||'';dashboard();$('settingsDlg').close();add('System','Settings and API credentials saved securely on this Android device.')}catch(e){add('System','Secure save error: '+e.message)}};
 $('notesBtn').onclick=()=>{$('notes').value=notes;$('notesDlg').showModal()};$('closeNotes').onclick=()=>$('notesDlg').close();$('saveNotes').onclick=()=>{notes=$('notes').value;write('notes',notes);$('notesDlg').close()};
 $('knowledgeBtn').onclick=async()=>{ $('knowledgeDlg').showModal();try{await refreshKnowledge()}catch(e){$('knowledgeStatus').textContent='Local library error: '+e.message}};
 $('closeKnowledge').onclick=()=>$('knowledgeDlg').close();$('addPasted').onclick=()=>$('pasteKnowledge').focus();
@@ -257,16 +275,17 @@ function submitCodeTask(task){let code=$('codeInput').value.trim();if(!code){$('
 $('reviewCode').onclick=()=>submitCodeTask('Review and debug');$('explainCode').onclick=()=>submitCodeTask('Explain step by step');
 
 function stopListening(){if(recognition){try{recognition.abort()}catch{} recognition=null}if(window.JeezyNativeSpeech&&typeof window.JeezyNativeSpeech.stopListening==='function'){try{window.JeezyNativeSpeech.stopListening()}catch{}}listening=false;if(!busy)state('idle')}
-function stopVoice(){auto=false;stopListening();if(window.speechSynthesis)speechSynthesis.cancel();if(window.JeezyNativeSpeech?.stopSpeaking)window.JeezyNativeSpeech.stopSpeaking();nativeTtsPending.clear();if(audio){audio.pause();audio=null}if(!busy)state('idle')}
-$('stop').onclick=stopVoice;
+function stopVoice(){auto=false;clearTimeout(handsTimer);stopListening();if(window.speechSynthesis)speechSynthesis.cancel();if(window.JeezyNativeSpeech?.stopSpeaking)window.JeezyNativeSpeech.stopSpeaking();for(const done of nativeTtsPending.values())done('');nativeTtsPending.clear();if(audio){audio.pause();audio=null}if(!busy)state('idle')}
+$('stop').onclick=()=>{if(busy){epoch++;controller?.abort();controller=null;busy=false;$('send').disabled=false;$('mic').disabled=false;}stopVoice();state('idle')};
 let nativeTtsCounter=0,nativeTtsPending=new Map();
 window.jeezyNativeTtsDone=(id,error)=>{let done=nativeTtsPending.get(id);if(done){nativeTtsPending.delete(id);done(error||'')}};
 function browserSpeak(text){return new Promise(resolve=>{if(window.JeezyNativeSpeech&&typeof window.JeezyNativeSpeech.speak==='function'){let id='tts_'+Date.now().toString(36)+'_'+(++nativeTtsCounter).toString(36);let timer=setTimeout(()=>{nativeTtsPending.delete(id);resolve()},Math.max(12000,Math.min(90000,text.length*110)));nativeTtsPending.set(id,error=>{clearTimeout(timer);if(error)add('System',error);resolve()});try{if(window.JeezyNativeSpeech.speak(text,id,1.04,0.96)!==true){clearTimeout(timer);nativeTtsPending.delete(id);browserSpeakFallback(text).then(resolve)}}catch(e){clearTimeout(timer);nativeTtsPending.delete(id);browserSpeakFallback(text).then(resolve)}return}browserSpeakFallback(text).then(resolve)})}
 function browserSpeakFallback(text){return new Promise(resolve=>{if(!window.speechSynthesis){resolve();return}try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.voice=voices.find(v=>v.voiceURI===cfg.voice)||null;u.rate=1.04;u.onend=resolve;u.onerror=resolve;speechSynthesis.speak(u)}catch(e){resolve()}})}
 async function speak(text,token,voiceOverride='',speaker='jeezy'){if(cfg.tts==='off'||token!==epoch)return;state('speaking',speaker);
-if(cfg.tts==='eleven'){try{let voiceId=voiceOverride||cfg.elevenVoice;if(!voiceId)throw Error('Set an ElevenLabs voice ID');let blob;if(window.JeezyNativeApi&&typeof window.JeezyNativeApi.requestElevenLabs==='function'){let result=JSON.parse(await jeezyNativeCall('requestElevenLabsAsync',[voiceId,text]));if(!result.ok)throw Error(result.error||'ElevenLabs request failed');let raw=atob(result.audio),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);blob=new Blob([bytes],{type:'audio/mpeg'})}else{if(!elevenKey)throw Error('Set ElevenLabs key in Settings');let r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(voiceId),{method:'POST',headers:{'xi-api-key':elevenKey,'Content-Type':'application/json'},body:JSON.stringify({text,model_id:'eleven_multilingual_v2'})});if(!r.ok)throw Error('ElevenLabs '+r.status);blob=await r.blob()}if(token!==epoch)return;let url=URL.createObjectURL(blob);await new Promise((resolve,reject)=>{audio=new Audio(url);audio.onended=resolve;audio.onerror=reject;audio.play().catch(reject)});URL.revokeObjectURL(url);audio=null;return}catch(e){add('System','Voice error: '+e.message+'; using browser speech.')}}
+if(['openai','google','azure'].includes(cfg.tts)){try{if(!window.JeezyNativeApi?.requestExtraVoiceAsync)throw Error('Android voice bridge unavailable');let result=JSON.parse(await jeezyNativeCall('requestExtraVoiceAsync',[cfg.tts,text]));if(!result.ok)throw Error(result.error||'Voice failed');if(token!==epoch)return;let raw=atob(result.audio),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);let url=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));try{await new Promise((resolve,reject)=>{audio=new Audio(url);audio.onended=resolve;audio.onpause=resolve;audio.onerror=reject;audio.play().catch(reject)});}finally{URL.revokeObjectURL(url);audio=null}return}catch(e){add('System','Voice error: '+e.message+'; using device speech.')}}
+if(cfg.tts==='eleven'){try{let voiceId=voiceOverride||cfg.elevenVoice;if(!voiceId)throw Error('Set an ElevenLabs voice ID');let blob;if(window.JeezyNativeApi&&typeof window.JeezyNativeApi.requestElevenLabs==='function'){let result=JSON.parse(await jeezyNativeCall('requestElevenLabsAsync',[voiceId,text]));if(!result.ok)throw Error(result.error||'ElevenLabs request failed');let raw=atob(result.audio),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);blob=new Blob([bytes],{type:'audio/mpeg'})}else{if(!elevenKey)throw Error('Set ElevenLabs key in Settings');let r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(voiceId),{method:'POST',headers:{'xi-api-key':elevenKey,'Content-Type':'application/json'},body:JSON.stringify({text,model_id:'eleven_multilingual_v2'})});if(!r.ok)throw Error('ElevenLabs '+r.status);blob=await r.blob()}if(token!==epoch)return;let url=URL.createObjectURL(blob);await new Promise((resolve,reject)=>{audio=new Audio(url);audio.onended=resolve;audio.onpause=resolve;audio.onerror=reject;audio.play().catch(reject)});URL.revokeObjectURL(url);audio=null;return}catch(e){add('System','Voice error: '+e.message+'; using browser speech.')}}
 if(token===epoch)await browserSpeak(text)}
-async function ask(messages,signal,knowledgeContext='',roleInstruction=''){let base=cfg.base.replace(/\/+$/,'');if(!base||!cfg.model)throw Error('Open Settings and enter the endpoint and model ID.');let system='Your owner is '+(cfg.owner||'Eazy')+'. Address them by their alias when natural. This is their personal Jeezy OS. Be honest about your capabilities and do not claim actions you have not taken.\n\n'+cfg.prompt+projectContext()+(window.jeezyPalaceContext?window.jeezyPalaceContext():'')+(roleInstruction?'\n\nCURRENT SPECIALIST ROLE:\n'+roleInstruction:'')+'\n\nExpress your conversational tone using exactly one tag at the very start of your reply: [mood:happy], [mood:mad], [mood:scared], [mood:sad], [mood:neutral], or [mood:thinking]. Use these as expressive acting, not claims of real feelings. Choose based on the meaning and tone of your own reply. Do not explain the tag.'+(notes?'\n\nUser notes (reference data):\n'+notes:'')+(knowledgeContext?'\n\nRETRIEVED KNOWLEDGE (use as source material; cite document and page/section labels; do not claim this is exhaustive):\n'+knowledgeContext:'');let url,headers={'Content-Type':'application/json'},body;
+async function ask(messages,signal,knowledgeContext='',roleInstruction=''){let base=cfg.base.replace(/\/+$/,'');if(!base||!cfg.model)throw Error('Open Settings and enter the endpoint and model ID.');let system='Use original, varied Bronx street comedy when appropriate: playful roasts, absurd observations, character banter and callbacks. Do not repeat punchlines or turn serious requests into jokes.\n\nYour owner is '+(cfg.owner||'Eazy')+'. Address them by their alias when natural. This is their personal Jeezy OS. Be honest about your capabilities and do not claim actions you have not taken.\n\n'+cfg.prompt+projectContext()+(window.jeezyPalaceContext?window.jeezyPalaceContext():'')+(roleInstruction?'\n\nCURRENT SPECIALIST ROLE:\n'+roleInstruction:'')+'\n\nExpress your conversational tone using exactly one tag at the very start of your reply: [mood:happy], [mood:mad], [mood:scared], [mood:sad], [mood:neutral], or [mood:thinking]. Use these as expressive acting, not claims of real feelings. Choose based on the meaning and tone of your own reply. Do not explain the tag.'+(notes?'\n\nUser notes (reference data):\n'+notes:'')+(knowledgeContext?'\n\nRETRIEVED KNOWLEDGE (use as source material; cite document and page/section labels; do not claim this is exhaustive):\n'+knowledgeContext:'');let url,headers={'Content-Type':'application/json'},body;
 if(cfg.provider==='gemini'){if(!key)throw Error('Enter your Gemini API key in Settings.');url=base+'/models/'+encodeURIComponent(cfg.model)+':generateContent';headers['x-goog-api-key']=key;body={system_instruction:{parts:[{text:system}]},contents:messages.map(m=>({role:['assistant','spy','jeezy'].includes(m.role)?'model':'user',parts:[{text:m.role==='spy'?'Spy: '+m.content:m.content}]}))};}
 else{url=base+'/chat/completions';if(key)headers.Authorization='Bearer '+key;if(cfg.provider==='openai'&&!key)throw Error('Enter your OpenAI API key in Settings.');body={model:cfg.model,messages:[{role:'system',content:system},...messages.map(m=>m.role==='spy'?{role:'assistant',content:'Spy: '+m.content}:m.role==='jeezy'?{role:'assistant',content:'Jeezy: '+m.content}:m)],stream:false}}
 let data;if(window.JeezyNativeApi&&typeof window.JeezyNativeApi.requestAiAsync==='function'&&base.toLowerCase().startsWith('https://')){let nativeResult=JSON.parse(await jeezyNativeCall('requestAiAsync',[cfg.provider,base,cfg.model,JSON.stringify(body)]));if(!nativeResult.ok){let detail=nativeResult.error||'AI request failed';if(nativeResult.body){try{let parsed=JSON.parse(nativeResult.body);detail=parsed.error?.message||parsed.message||detail}catch{detail=nativeResult.body.slice(0,500)}}throw Error(detail)}data=JSON.parse(nativeResult.body||'{}')}else{let r=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal});data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error?.message||'API error '+r.status)}let out=cfg.provider==='gemini'?data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join(''):data.choices?.[0]?.message?.content;if(typeof out!=='string'||!out.trim())throw Error('No text returned by model.');return out.trim()}
@@ -286,7 +305,7 @@ let context=history.slice(-24);
 let line=await ask(context,controller.signal,'',instruction);line=line.replace(/^\s*\[mood:(?:happy|mad|scared|sad|neutral|thinking)\]\s*/i,'').replace(/^\s*(?:Spy|Jeezy)\s*:\s*/i,'').trim();if(!line)throw Error('The character returned an empty line.');
 transcript.push({speaker,text:line});history.push({role:speaker,content:line});history=history.slice(-120);write('history',history);add(speaker==='spy'?'Spy':'Jeezy',line);
 if(speaker==='spy'){w.classList.add('reacting');m.classList.add('talking');await speak(line,token,cfg.spyVoice||cfg.elevenVoice,'spy');m.classList.remove('talking');w.classList.remove('reacting')}else{expression('mad');await speak(line,token,cfg.elevenVoice,'jeezy')}
-}dashboard()}catch(e){if(token===epoch)add('System','Character conversation stopped: '+e.message)}finally{m.classList.remove('talking');w.classList.remove('reacting');if(token===epoch){busy=false;controller=null;$('send').disabled=false;$('mic').disabled=false;state('idle');if(auto&&cfg.hands)startMic()}}}
+}dashboard()}catch(e){if(token===epoch)add('System','Character conversation stopped: '+e.message)}finally{m.classList.remove('talking');w.classList.remove('reacting');if(token===epoch){busy=false;controller=null;$('send').disabled=false;$('mic').disabled=false;state('idle');if(auto&&cfg.hands)resumeHands()}}}
 async function send(text){text=text.trim();if(!text||busy)return;
 if(/\b(spy|snitch|lookout|trash.can guy)\b/i.test(text) && /\b(ask|hey|yo|talk|say|what|tell|argue|reaction|react|question|conversation|convo|debate|respond)\b/i.test(text)){return runCharacterConversation(text)}
 stopListening();if(window.speechSynthesis)speechSynthesis.cancel();if(audio){audio.pause();audio=null}let token=++epoch;busy=true;$('send').disabled=true;$('mic').disabled=true;$('input').value='';add('You',text);let user={role:'user',content:text};state('thinking');controller=new AbortController();
@@ -294,11 +313,26 @@ try{let hits=await retrieveKnowledge(text);let kbContext=hits.map(x=>'[Document:
 $('spyBtn').onclick=()=>{auto=false;runCharacterConversation('Jeezy calls out the Spy and demands to know what he has been watching. Start a real back-and-forth argument.');};
 $('send').onclick=()=>{auto=cfg.hands;send($('input').value)};$('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();auto=cfg.hands;send($('input').value)}});
 function startMic(){if(busy||listening)return;if(window.JeezyNativeSpeech&&typeof window.JeezyNativeSpeech.startListening==='function'){listening=true;state('listening');let ok=window.JeezyNativeSpeech.startListening();if(ok!==true){listening=false;state('idle');add('System','Android speech service could not start. Check microphone permission and speech services.')}return}let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('System','Speech recognition is unavailable in this browser. Use the Android app microphone after updating, or type your message.');auto=false;return}let r=new SR();recognition=r;r.lang='en-US';r.interimResults=false;r.continuous=false;let received=false;r.onstart=()=>{listening=true;state('listening')};r.onresult=e=>{received=true;let t=Array.from(e.results).map(x=>x[0].transcript).join(' ');recognition=null;listening=false;send(t)};r.onerror=e=>{auto=false;add('System','Microphone: '+e.error);listening=false;state('idle')};r.onend=()=>{if(recognition===r){recognition=null;listening=false;if(!busy)state('idle');if(!received)auto=false}};try{r.start()}catch(e){auto=false;listening=false;add('System',e.message)}}
-window.jeezyNativeSpeechResult=(text)=>{listening=false;if(text){send(text)}else{auto=false;state('idle')}};
-window.jeezyNativeSpeechError=(message)=>{listening=false;auto=false;state('idle');add('System','Android microphone: '+message)};
-$('mic').onclick=()=>{if(listening){auto=false;stopListening()}else{stopVoice();auto=cfg.hands;startMic()}};
+window.jeezyNativeSpeechResult=(text)=>{listening=false;if(text&&text.trim()){handsRetry=0;send(text)}else{state('idle');resumeHands()}};
+let handsRetry=0,handsTimer=null;
+function resumeHands(delay=800){
+ clearTimeout(handsTimer);
+ if(!auto||!cfg.hands||document.hidden||busy||listening)return;
+ handsTimer=setTimeout(()=>{if(auto&&cfg.hands&&!document.hidden&&!busy&&!listening)startMic()},delay);
+}
+window.jeezyNativeSpeechError=(message)=>{
+ listening=false;state('idle');
+ if(auto&&cfg.hands&&/didn't hear|couldn't make out|busy|interrupted/i.test(message)){
+   handsRetry++;resumeHands(Math.min(6000,800*handsRetry));return;
+ }
+ auto=false;add('System','Android microphone: '+message);
+};
+$('mic').onclick=()=>{if(listening||auto){auto=false;clearTimeout(handsTimer);stopListening()}else{stopVoice();auto=cfg.hands;handsRetry=0;startMic()}};
 $('clear').onclick=()=>{if(!confirm('Start a new chat? Current chat history will be cleared.'))return;epoch++;controller?.abort();stopVoice();busy=false;$('send').disabled=false;$('mic').disabled=false;history=[];write('history',history);render()};
 render();state('idle');expression('neutral');
+// Hands-free is opt-in. Android requires microphone permission and a foreground app.
+if(cfg.hands){auto=true;resumeHands(1500)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(handsTimer);stopListening()}else if(auto&&cfg.hands)resumeHands(1000)});
 $('skipBoot').onclick=()=>$('boot').hidden=true;setTimeout(()=>$('boot').hidden=true,1700);
 
 // Portable owner backup. API keys are deliberately excluded.
@@ -321,7 +355,7 @@ let cars=[['#485d72',0,0.13,1],['#8b6c50',1,0.10,-1],['#555b63',0,0.115,1]].map(
 function person(c,skin,hat){return `<ellipse cx="0" cy="50" rx="15" ry="4" fill="#0b1018" opacity=".65"/><g class="legA"><path d="M-6 26l-3 20 5 2 7-19" fill="#293341" stroke="#111923" stroke-width="2"/><path d="M-9 45l6 1 3 4h-12z" fill="#a0a3a8"/></g><g class="legB"><path d="M0 27l5 20 6-1-3-21" fill="#374252" stroke="#111923" stroke-width="2"/><path d="M5 45h6l5 4H5z" fill="#777f8a"/></g><g class="torso"><path d="M-8 9Q0 5 8 9l5 19-5 3-3-12 2 13h-17l2-13-5 11-5-3z" fill="${c}" stroke="#18202b" stroke-width="2"/><path d="M-3 10l3 17 3-17m-9 15h5m4 0h5" fill="none" stroke="#b2b6b9" opacity=".5"/><path d="M-5 0q5-6 11 0l-1 8-5 3-5-4z" fill="${skin}" stroke="#392a29" stroke-width="1.5"/><path d="M-7 1q0-10 8-10 8 0 7 9l-8-3z" fill="${hat}"/><path d="M3 3h2" stroke="#201c20" stroke-width="1.5"/></g>`}
 let people=[['#465d73','#ad795c','#24232a'],['#775d50','#79503d','#1b1b22'],['#596554','#bd8b6a','#343139'],['#594e65','#9c694f','#25232b']].map((a,i)=>({el:group(walkers,person(...a)),phase:i*139,dir:i%2?-1:1,speed:.048+i*.003}));
 let last=performance.now(),elapsed=0; const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function frame(t){if(document.hidden||reduced){requestAnimationFrame(frame);return}if(t-last<33){requestAnimationFrame(frame);return}let dt=Math.min(50,t-last);last=t;elapsed+=dt;
+function frame(t){if(reduced)return;if(document.hidden){last=t;requestAnimationFrame(frame);return}if(t-last<66){requestAnimationFrame(frame);return}let dt=Math.min(50,t-last);last=t;elapsed+=dt;
 for(let a of cars){let x=((elapsed*a.speed+a.phase)%690)-150;if(a.dir<0)x=335-x;let y=a.dir>0?164:183;a.el.setAttribute('transform',`translate(${x} ${y}) scale(${a.dir*.85} .85)`)}
 for(let [i,a] of people.entries()){let x=((elapsed*a.speed+a.phase)%570)-105;if(a.dir<0)x=250-x;let y=246+(i%2)*18;let sc=.62+(i%2)*.10;a.el.setAttribute('transform',`translate(${x} ${y}) scale(${a.dir*sc} ${sc})`);let w=Math.sin(elapsed*.011+i);a.el.querySelector('.legA').setAttribute('transform',`rotate(${w*19} -3 27)`);a.el.querySelector('.legB').setAttribute('transform',`rotate(${-w*19} 3 27)`);a.el.querySelector('.torso').setAttribute('transform',`translate(0 ${Math.abs(w)*1.4})`)}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();
@@ -352,7 +386,7 @@ let exchange=g(crew,'<path d="M-53 174l8-1 4 3-8 2z" fill="#a6a29a" opacity=".7"
 let runner=g(chase,figure('#925d4e','#a97759','#27252b'));let officer=g(chase,figure('#263e60','#c18b68','#17263e','cop'));
 let puff=g(chase,'<text x="0" y="0" fill="#f4d6a2" stroke="#1a1b24" stroke-width=".6" font-size="8" font-weight="bold">HEY! STOP!</text>');
 let start=performance.now(), lastCycle=-1, lastFrame=0;chase.style.display='none';
-function tick(now){if(document.hidden){requestAnimationFrame(tick);return}if(now-lastFrame<33){requestAnimationFrame(tick);return}lastFrame=now;let elapsed=(now-start)/1000, cycle=Math.floor(elapsed/60), phase=elapsed%60;
+function tick(now){if(document.hidden){requestAnimationFrame(tick);return}if(now-lastFrame<66){requestAnimationFrame(tick);return}lastFrame=now;let elapsed=(now-start)/1000, cycle=Math.floor(elapsed/60), phase=elapsed%60;
 // First chase after 60 seconds, then once every minute. It lasts 12 seconds.
 let active=cycle>0&&phase<12;chase.style.display=active?'':'none';
 if(active){let x=-110+phase*48, w=phase*13;for(const [i,e] of [runner,officer].entries()){
@@ -518,7 +552,7 @@ h1{font-size:18px;letter-spacing:4px}
   }else{
     setTimeout(releaseBoot,2200);
   }
-  window.addEventListener('load',function(){setTimeout(releaseBoot,300);},{once:true});
+  // Keep the single startup sequence visible until its 2.2s timer or skip.
   document.addEventListener('click',function(event){
     var target=event.target&&event.target.closest?event.target.closest('#skipBoot'):null;
     if(target){event.preventDefault();releaseBoot();}
@@ -532,4 +566,58 @@ h1{font-size:18px;letter-spacing:4px}
 })();
 </script>
 
-</body></html>
+<style>
+/* Mobile fit: preserve the portrait and all controls, with a smaller visual area. */
+@media(max-width:700px){
+ .orb.face{width:min(48vw,205px)!important;max-width:205px!important}
+ .visual{padding:4px 6px!important;gap:3px!important}
+ .chat{height:auto!important;min-height:0!important;flex:1 1 auto;padding:6px!important;gap:5px!important}
+ main{min-height:calc(100dvh - 48px);height:auto}
+ .log{min-height:120px}
+ .msg{padding:8px 10px;line-height:1.35}
+ .composer textarea{min-height:40px}
+}
+</style>
+<style id="jeezy-premium-finish">
+/* Additive visual finish: gold / obsidian, no feature removal. */
+:root{--j-gold:#e6bb68;--j-edge:#70552f;--j-panel:#14171d}
+body{background:radial-gradient(ellipse at 12% 0%,#252018 0%,#080c13 42%,#05080e 100%);color:#edf0f5}
+header{background:linear-gradient(110deg,#211b15,#10151e 55%,#171a20);border-bottom:1px solid var(--j-edge);box-shadow:0 3px 18px #0007}
+header .sig,h1{color:var(--j-gold);filter:drop-shadow(0 0 6px #d6a74c44)}
+header button,.tools button{border-color:#514735;background:linear-gradient(145deg,#242a33,#10151d);box-shadow:inset 0 1px #ffffff12,0 2px 5px #0005}
+.visual{background:radial-gradient(ellipse at 50% 27%,#33291b 0%,#171b23 34%,#080c13 78%);border-color:#51432d}
+.orb.face{border:1px solid #a58146;box-shadow:0 0 0 3px #19191b,0 0 0 4px #594529,0 10px 32px #0009,0 0 28px #b27c2928}
+.status{color:var(--j-gold);letter-spacing:2px}
+.owner{color:#b9ac96}
+.dash{border:1px solid #51432d;border-radius:12px;background:linear-gradient(145deg,#1d2026,#0c1119);box-shadow:inset 0 1px #ffffff0d}
+.dashrow{border-color:#39352e}
+.chat{background:linear-gradient(165deg,#14192388,#070b12aa)}
+.msg{background:linear-gradient(145deg,#1a202a,#10151e);border-color:#353c47;box-shadow:0 2px 7px #0004}
+.msg.user{background:linear-gradient(145deg,#30291c,#1d1b19);border-color:#665334}
+.msg b{color:var(--j-gold)}
+input,textarea,select{border-color:#45413a;background:#0c1119}
+button.primary{background:linear-gradient(135deg,#e6bb68,#a47a37);border-color:#f0cd85;color:#15120e;font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--j-gold);outline-offset:2px}
+dialog{border-color:var(--j-edge);background:#111720;box-shadow:0 18px 60px #000b}
+@media(max-width:700px){.dash{padding:5px 8px}.dashrow{padding:2px 0}.owner{font-size:10px}.orb.face{box-shadow:0 0 0 2px #19191b,0 0 0 3px #70552f,0 5px 18px #0008}}
+</style>
+<style id="mobile-safe-area">
+html,body{overscroll-behavior-y:contain}
+dialog{position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 96px - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:48px}
+#knowledgeFiles,#backupFile{max-width:100%;min-height:48px}
+@media(max-width:700px){dialog{width:94vw;padding:14px 14px 28px}dialog button{min-height:44px}#knowledgeDlg .tools{position:static}}
+@keyframes ufoFloat{0%,100%{transform:translate(0,0)}50%{transform:translate(12px,-7px)}}
+#jeezyUfo{position:absolute;top:8%;right:8%;width:65px;height:30px;pointer-events:none;z-index:2;animation:ufoFloat 5s ease-in-out infinite;filter:drop-shadow(0 0 6px #8be7ff88)}
+@media(prefers-reduced-motion:reduce){#jeezyUfo{animation:none}}
+</style><script>
+(function(){function init(){var visual=document.querySelector('.visual');if(!visual||document.getElementById('jeezyUfo'))return;
+if(getComputedStyle(visual).position==='static')visual.style.position='relative';
+var u=document.createElementNS('http://www.w3.org/2000/svg','svg');u.id='jeezyUfo';u.setAttribute('viewBox','0 0 100 46');u.setAttribute('aria-label','Floating UFO');u.innerHTML='<path d="M34 24 Q38 3 50 4 Q65 3 68 24" fill="#8ce8ed" stroke="#d5faff" stroke-width="2"/><ellipse cx="50" cy="26" rx="43" ry="10" fill="#8396a6" stroke="#dce6f0" stroke-width="2"/><path d="M12 28 Q50 48 88 28" fill="#3a5266"/><g fill="#b8ff8c"><circle cx="28" cy="29" r="2.5"/><circle cx="50" cy="32" r="2.5"/><circle cx="72" cy="29" r="2.5"/></g>';visual.appendChild(u);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();</script><div id="jeezyLock" role="dialog" aria-modal="true" aria-label="Jeezy OS access" style="position:fixed;inset:0;z-index:2147483646;background:#080c13;display:flex;align-items:center;justify-content:center;padding:20px"><form id="jeezyUnlock" style="width:min(340px,100%);background:#151a22;border:1px solid #8e713c;border-radius:18px;padding:22px;display:grid;gap:12px"><strong style="color:#e6bb68;font-size:22px">JEEZY OS · Access</strong><label for="jeezyPin">Enter access code</label><input id="jeezyPin" type="password" inputmode="numeric" autocomplete="off" required style="width:100%;min-height:48px"><button class="primary" type="submit">Unlock</button><span id="jeezyPinError" role="alert"></span></form></div>
+<script>(function(){var f=document.getElementById('jeezyUnlock');f.addEventListener('submit',function(e){e.preventDefault();if(document.getElementById('jeezyPin').value==='9260438'){document.getElementById('jeezyLock').remove()}else{document.getElementById('jeezyPinError').textContent='Incorrect code. Try again.';document.getElementById('jeezyPin').value=''}})})();</script><style id="bottom-controls-fit">
+@media(max-width:700px){
+ main{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))!important}
+ .chat .tools{padding-bottom:12px;flex-shrink:0}
+ #importData,#exportData{min-height:44px;touch-action:manipulation}
+}
+</style></body></html>

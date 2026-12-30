@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-145 -105 530 440" aria-hidden="true" class="portrait">
+<defs>
+<linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#bc825c"/><stop offset=".38" stop-color="#80513e"/><stop offset=".72" stop-color="#513329"/><stop offset="1" stop-color="#261b1a"/></linearGradient>
+<linearGradient id="shade" x2="0" y2="1"><stop stop-color="#39231f"/><stop offset="1" stop-color="#160f12"/></linearGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+<clipPath id="headclip"><path d="M48 62 Q51 19 120 18 Q189 19 192 62 L198 117 185 177 161 219 133 239 107 239 79 219 55 177 42 117Z"/></clipPath>
+</defs>
+<defs>
+<linearGradient id="hood" x2=".8" y2="1"><stop stop-color="#494b50"/><stop offset=".45" stop-color="#20242c"/><stop offset="1" stop-color="#090d14"/></linearGradient>
+<radialGradient id="hair"><stop stop-color="#343035"/><stop offset=".65" stop-color="#18171c"/><stop offset="1" stop-color="#08090c"/></radialGradient>
+<pattern id="curls" width="17" height="15" patternUnits="userSpaceOnUse"><path d="M2 9 Q0 2 7 2 Q15 3 12 10 Q8 14 5 9" fill="none" stroke="#51464a" stroke-width="1.5" opacity=".65"/></pattern>
+<g id="handOpen"><path d="M-12 20 L-17 5 -22 -9 Q-22 -15 -17 -13 L-9 -3 -11 -25 Q-10 -31 -5 -27 L0 -9 1 -32 Q4 -37 8 -32 L9 -10 13 -27 Q17 -31 20 -26 L18 -7 23 -17 Q28 -20 29 -14 L25 5 Q22 17 12 23Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-7 4 Q4 -1 14 5 M-4 11 Q6 7 15 11" fill="none" stroke="#4b3029" stroke-width="2"/></g>
+<g id="handMad"><path d="M-13 22 Q-21 15 -21 4 L-20 -5 Q-18 -12 -12 -11 Q-8 -11 -6 -6 L-6 -31 Q-6 -39 0 -39 Q6 -39 6 -31 L7 -10 Q12 -17 17 -12 Q22 -14 25 -8 Q30 -7 29 0 L28 10 Q26 20 14 24 Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5" stroke-linejoin="round"/><path d="M-18 -4 Q-12 -9 -6 -3 L3 4 Q7 9 2 12 Q-3 13 -9 7 L-15 4 M8 -9 L9 1 Q13 6 17 2 L17 -8 M18 -8 L19 2 Q23 6 26 2 M-4 -30 Q0 -33 4 -30 L4 -25 Q0 -23 -4 -25Z" fill="none" stroke="#422b25" stroke-width="2" stroke-linecap="round"/></g>
+<g id="handFist"><path d="M-12 22 L-19 2 Q-21 -8 -14 -10 Q-9 -16 -4 -10 Q2 -17 7 -10 Q14 -15 18 -8 Q25 -8 25 1 L23 12 12 23Z" fill="url(#skin)" stroke="#281b1a" stroke-width="2.5"/><path d="M-13 -3 L-4 5 5 5 M-4 -9 L-3 -2 M7 -9 L8 -2 M17 -7 L18 0" fill="none" stroke="#422b25" stroke-width="2"/></g>
+</defs>
+<defs>
+<linearGradient id="nightSky" x2="0" y2="1"><stop stop-color="#070b20"/><stop offset=".55" stop-color="#29324a"/><stop offset="1" stop-color="#11151d"/></linearGradient>
+<radialGradient id="moonGlow"><stop stop-color="#d8e8ff" stop-opacity=".5"/><stop offset="1" stop-color="#b3c8ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="truckPaint" x2="0" y2="1"><stop stop-color="#58616b"/><stop offset=".5" stop-color="#252c35"/><stop offset="1" stop-color="#10151d"/></linearGradient>
+</defs>
+<g id="nightScene" aria-label="Animated city sidewalk at night">
+<rect x="-145" y="-105" width="530" height="440" fill="url(#nightSky)"/>
+<circle cx="300" cy="-48" r="65" fill="url(#moonGlow)"/><circle cx="300" cy="-48" r="27" fill="#e0e9f4"/><g fill="#aabbd0" opacity=".5"><circle cx="291" cy="-55" r="6"/><circle cx="309" cy="-39" r="8"/></g>
+<defs>
+<linearGradient id="wall3" x2=".9" y2="1"><stop stop-color="#55505a"/><stop offset=".45" stop-color="#292a35"/><stop offset="1" stop-color="#111722"/></linearGradient>
+<linearGradient id="pave3" x2=".2" y2="1"><stop stop-color="#575964"/><stop offset=".45" stop-color="#292e39"/><stop offset="1" stop-color="#111722"/></linearGradient>
+<linearGradient id="coat3" x2="1" y2=".7"><stop stop-color="#88929b"/><stop offset=".35" stop-color="#414e60"/><stop offset="1" stop-color="#192332"/></linearGradient>
+<linearGradient id="bin3" x2="1" y2="0"><stop stop-color="#111a20"/><stop offset=".25" stop-color="#49575b"/><stop offset=".55" stop-color="#303e43"/><stop offset="1" stop-color="#10171c"/></linearGradient>
+<pattern id="brick3" width="32" height="14" patternUnits="userSpaceOnUse"><path d="M0 0H32M0 7H32M16 0v7M0 7v7M32 7v7" stroke="#8a7370" stroke-width=".8" opacity=".45"/></pattern>
+<radialGradient id="lamp3"><stop stop-color="#ffe3a4" stop-opacity=".5"/><stop offset="1" stop-color="#ffc078" stop-opacity="0"/></radialGradient>
+</defs>
+<g fill="#141b29" stroke="#090e19" stroke-width="2"><path d="M-145 8l42-18v-18h38v18l50 12v140h-130z"/><path d="M-32 40l52-18 53 20v110h-105z"/><path d="M231 22l40-13v-18h55v14l59 16v140H231z"/></g>
+<g fill="url(#wall3)" stroke="#171922" stroke-width="2"><path d="M-145 34l129 15v106l-129 15z"/><path d="M238 43l147-18v142l-147-12z"/></g>
+<path d="M-145 34l129 15v106l-129 15z M238 43l147-18v142l-147-12z" fill="url(#brick3)"/>
+<g fill="#101923" stroke="#70717a" stroke-width="2"><path d="M-130 54l23 3v29l-23-2z M-94 58l22 3v28l-22-2z M-59 62l24 3v28l-24-2z M253 58l25-3v31l-25 2z M293 52l26-3v32l-26 3z M337 46l31-4v34l-31 4z"/></g>
+<g fill="#e5a663" opacity=".85"><path d="M-126 58l15 2v20l-15-1z M-55 67l16 2v20l-16-2z M257 62l17-2v22l-17 2z M341 50l23-3v25l-23 3z"/></g>
+<g stroke="#10151e" stroke-width="3" fill="none"><path d="M-140 99l110 8v6l-110-7z M-130 107l39 42m-27-40 39 40m-42-30 23 1m-12 9 23 1 M247 98l127-9v8l-127 9z M260 104l43 43m-30-44 43 43m-45-29 25-2m-15 12 25-2"/></g>
+<!-- street and broad sidewalk -->
+<path d="M-145 151L385 151V335H-145Z" fill="#202632"/>
+<path d="M-145 171L385 161V210L-145 238Z" fill="#303640"/>
+<path d="M-145 196L385 180" stroke="#d7bb83" stroke-width="2" stroke-dasharray="27 21" opacity=".8"/>
+<path d="M-145 223L385 195V335H-145Z" fill="url(#pave3)"/>
+<path d="M-145 223L385 195L385 201L-145 231Z" fill="#777984"/><path d="M-145 231L385 201" stroke="#161b23" stroke-width="3"/>
+<g stroke="#85838a" stroke-width="1.2" opacity=".5"><path d="M-145 269L385 232M-145 315L385 274M-105 228l-28 107m98-111-8 111m78-115 18 115m55-119 41 119m35-123 65 123m13-128 88 128m-7-133 112 133"/></g>
+<g fill="#131923" stroke="#686975" stroke-width="2"><path d="M-119 233l35-2 10 11-38 3z M291 208l36-2 11 9-39 3z"/></g>
+<g stroke="#8d8b8c" opacity=".5"><path d="M-113 235l30-2m-26 5 30-2m-27 5 30-2 M297 210l28-2m-24 5 28-2"/></g>
+<g fill="url(#lamp3)"><ellipse cx="-105" cy="166" rx="70" ry="45"/><ellipse cx="351" cy="157" rx="65" ry="43"/></g>
+<g stroke="#1b2029" stroke-width="4" fill="none"><path d="M-137 195V50q0-12 14-12h14 M374 181V46q0-12-14-12h-12"/></g><g fill="#ffd38c"><path d="M-119 38h15l-3 6h-12z M343 34h16l-2 6h-12z"/></g>
+<!-- traffic layer -->
+<g id="traffic"></g><g id="chase"></g><g id="cornerCrew"></g><g id="walkers"></g>
+<!-- lookout behind foreground trash can -->
+<g class="wind" stroke="#c5d6e6" fill="none" opacity=".25"><path d="M-130 110q30-8 59-2m270 14q29-7 54-3 M-100 250q30-8 60-3"/></g>
+</g>
+
+</svg>
