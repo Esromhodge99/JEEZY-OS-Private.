@@ -67,26 +67,25 @@ class ChatClient {
         }
     }
 
-    // Retry only transient service unavailability; never retry invalid credentials.
-    private class Unavailable : IllegalStateException("Gemini is busy. Try again or select another model in SETTINGS.")
+    // Fail over once to the configured backup model instead of sleeping through retries.
+    private class Unavailable : IllegalStateException("The selected AI model is busy. The backup model was tried if configured.")
 
     fun send(endpoint: String, model: String, key: String, turns: List<Turn>, fallback: String = ""): String {
-        for (attempt in 0..2) {
-            try {
-                return sendOnce(endpoint, model, key, turns)
-            } catch (e: Unavailable) {
-                if (attempt == 2) {
-                    if (fallback.isNotBlank() && fallback != model && URL(endpoint).host.equals("generativelanguage.googleapis.com", true)) {
-                        return try { sendOnce(endpoint.replace("/models/$model:", "/models/$fallback:"), fallback, key, turns) }
-                        catch (busy: Unavailable) { throw busy }
-                    }
-                    throw e
-                }
-                val delay = (500L shl attempt) + kotlin.random.Random.nextLong(0L, 251L)
-                Thread.sleep(delay) // send must run on the existing background worker
-            }
+        return try {
+            sendOnce(endpoint, model, key, turns)
+        } catch (e: Unavailable) {
+            if (fallback.isBlank() || fallback == model) throw e
+            val isGemini = URL(endpoint).host.equals("generativelanguage.googleapis.com", true)
+            val backupEndpoint = if (isGemini) endpoint.replace("/models/$model:", "/models/$fallback:") else endpoint
+            try { sendOnce(backupEndpoint, fallback, key, turns) }
+            catch (backup: Unavailable) { throw IllegalStateException("Primary and backup AI models are busy. Try again shortly.", backup) }
+        } catch (e: java.net.SocketTimeoutException) {
+            if (fallback.isBlank() || fallback == model) throw IllegalStateException("AI response timed out. Try a faster model in SETTINGS.", e)
+            val isGemini = URL(endpoint).host.equals("generativelanguage.googleapis.com", true)
+            val backupEndpoint = if (isGemini) endpoint.replace("/models/$model:", "/models/$fallback:") else endpoint
+            try { sendOnce(backupEndpoint, fallback, key, turns) }
+            catch (backup: Exception) { throw IllegalStateException("AI response timed out on both models. Try a faster model in SETTINGS.", backup) }
         }
-        throw Unavailable()
     }
 
     private fun sendOnce(endpoint: String, model: String, key: String, turns: List<Turn>): String {
@@ -100,8 +99,8 @@ class ChatClient {
         val connection = url.openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
-            connection.connectTimeout = 10000
-            connection.readTimeout = 45000
+            connection.connectTimeout = 7000
+            connection.readTimeout = 30000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
             if (nativeGemini) connection.setRequestProperty("x-goog-api-key", secret)
@@ -118,17 +117,19 @@ class ChatClient {
                         .put("parts", JSONArray().put(part)))
                 }
                 body = JSONObject().put("contents", contents)
+                    .put("generationConfig", JSONObject().put("maxOutputTokens", 768).put("temperature", 0.7))
                 if (system.length() > 0) body.put("systemInstruction", JSONObject().put("parts", system))
             } else {
                 val messages = JSONArray()
                 ChatRules.bound(turns).forEach {
                     messages.put(JSONObject().put("role", it.role).put("content", it.content))
                 }
-                body = JSONObject().put("model", model).put("messages", messages).put("stream", false)
+                body = JSONObject().put("model", model).put("messages", messages)
+                    .put("stream", false).put("max_tokens", 768)
             }
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
-            if (status == 503) throw Unavailable()
+            if (status == 408 || status == 425 || status == 429 || status == 500 || status == 502 || status == 503 || status == 504) throw Unavailable()
             if (status !in 200..299) throw IllegalStateException("HTTP $status: ${errorBody(connection, secret)}")
             val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
             if (nativeGemini) {

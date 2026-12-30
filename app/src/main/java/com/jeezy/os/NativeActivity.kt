@@ -91,6 +91,7 @@ class NativeActivity : ComponentActivity() {
             var ttsReady by remember { mutableStateOf(false) }
             var offlineVoices by remember { mutableStateOf(emptyList<android.speech.tts.Voice>()) }
             var voiceRefresh by remember { mutableIntStateOf(0) }
+            var voicePreset by remember { mutableStateOf(prefs.getString("voice_preset", "Natural") ?: "Natural") }
             var selectedVoice by remember { mutableStateOf(prefs.getString("tts_voice", "") ?: "") }
             var selectedSpyVoice by remember { mutableStateOf(prefs.getString("spy_tts_voice", "") ?: "") }
             var activeSpeaker by remember { mutableStateOf("jeezy") }
@@ -99,6 +100,18 @@ class NativeActivity : ComponentActivity() {
             val speech = remember(this) { TextToSpeech(this) { status ->
                 ttsReady = status == TextToSpeech.SUCCESS
             } }
+            fun applyVoicePreset() {
+                val (pitch, rate) = when (voicePreset) {
+                    "Deep" -> 0.72f to 0.92f
+                    "Cartoon" -> 1.65f to 1.22f
+                    "Chipmunk" -> 1.95f to 1.38f
+                    "Fast Talker" -> 1.05f to 1.42f
+                    "Robot" -> 0.88f to 0.82f
+                    else -> 1.0f to 1.0f
+                }
+                speech.setPitch(pitch)
+                speech.setSpeechRate(rate)
+            }
             DisposableEffect(speech) { onDispose { speech.stop(); speech.shutdown() } }
             LaunchedEffect(ttsReady, selectedVoice, selectedSpyVoice, voiceRefresh) {
                 if (ttsReady) {
@@ -151,6 +164,7 @@ class NativeActivity : ComponentActivity() {
                                                 if (voiceOutputEnabled && ttsReady) {
                                                     activeSpeaker = "jeezy"
                                                     offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
+                                                    applyVoicePreset()
                                                     speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-reply")
                                                 }
                                             } catch (e: CancellationException) { throw e }
@@ -205,6 +219,26 @@ class NativeActivity : ComponentActivity() {
                                 Text("VOICE CONTROL", color = Color(0xFFE5B85C), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                 Text("VOICE INPUT", color = Color.White, fontWeight = FontWeight.Bold)
                                 Text("Use VOICE CHAT on the main screen. Android will request microphone access the first time.", color = Color(0xFFB5C0D0))
+                                Text("VOICE EFFECT PRESETS", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Free on-device effects. These change pitch and pace without a paid voice API.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("Natural", "Deep", "Cartoon", "Chipmunk", "Fast Talker", "Robot").forEach { preset ->
+                                        FilterChip(
+                                            selected = voicePreset == preset,
+                                            onClick = {
+                                                voicePreset = preset
+                                                prefs.edit().putString("voice_preset", preset).apply()
+                                                applyVoicePreset()
+                                            },
+                                            label = { Text(preset) }
+                                        )
+                                    }
+                                }
+                                Text("FREE VOICE ENGINE", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Marmalade is a free, open-source Android speech engine with natural neural voices and 20+ effects. Install it separately, then return here and refresh voices.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
+                                OutlinedButton(onClick = {
+                                    startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://f-droid.org/packages/app.marmalade.tts/")))
+                                }) { Text("GET FREE MARMALADE VOICES") }
                                 Text("ON-DEVICE VOICES", color = Color.White, fontWeight = FontWeight.Bold)
                                 Text("Installed Android TTS voices work offline. Add more from your device's speech engine, then refresh this list.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -251,11 +285,13 @@ class NativeActivity : ComponentActivity() {
                                 Button(onClick = {
                                     activeSpeaker = "jeezy"
                                     offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
+                                    applyVoicePreset()
                                     speech.speak("Jeezy voice test. What's good?", TextToSpeech.QUEUE_FLUSH, null, "jeezy-test")
                                 }, enabled = ttsReady) { Text("TEST JEEZY VOICE") }
                                 Button(onClick = {
                                     activeSpeaker = "spy"
                                     offlineVoices.firstOrNull { it.name == selectedSpyVoice }?.let { speech.voice = it }
+                                    applyVoicePreset()
                                     speech.speak("I'm right here. I been watching the whole block.", TextToSpeech.QUEUE_FLUSH, null, "spy-test")
                                 }, enabled = ttsReady && spyTalkEnabled) { Text("TEST SPY VOICE + ANIMATION") }
                             }
@@ -363,6 +399,7 @@ class NativeActivity : ComponentActivity() {
                                                 if (voiceOutputEnabled && ttsReady) {
                                                     activeSpeaker = "jeezy"
                                                     offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
+                                                    applyVoicePreset()
                                                     speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-reply")
                                                 }
                                             } catch (e: CancellationException) { throw e }
@@ -399,6 +436,7 @@ class NativeActivity : ComponentActivity() {
                                                 if (voiceOutputEnabled && ttsReady) {
                                                     activeSpeaker = "spy"
                                                     offlineVoices.firstOrNull { it.name == selectedSpyVoice }?.let { speech.voice = it }
+                                                    applyVoicePreset()
                                                     speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "spy-reply")
                                                 }
                                             } catch (e: CancellationException) { throw e }

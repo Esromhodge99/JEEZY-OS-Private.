@@ -64,7 +64,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             var bottom = -1
             // Scan the source atlas directly: no intermediate cell allocation.
             for (py in 0 until h) for (px in 0 until w) {
-                if ((atlas.getPixel(x + px, y + py) ushr 24) > 8) {
+                if ((atlas.getPixel(x + px, y + py) ushr 24) > 32) {
                     if (px < left) left = px
                     if (px > right) right = px
                     if (py < top) top = py
@@ -72,7 +72,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
                 }
             }
             if (right < left || bottom < top) return Bitmap.createBitmap(atlas, x, y, w, h)
-            val pad = 4
+            val pad = 2
             val l = (left - pad).coerceAtLeast(0)
             val t = (top - pad).coerceAtLeast(0)
             val r = (right + pad + 1).coerceAtMost(w)
@@ -390,14 +390,15 @@ private class StreetFX(private val npcSprites: List<Bitmap>) {
         // procedural pedestrians. Stride/bob still drives the existing street loop.
         val height = 58f * scale
         val width = height * sprite.width.toFloat() / sprite.height.toFloat()
-        val sway = stride * .12f
-        val lean = if (mood == Mood.WALK || mood == Mood.CROSS) stride * .22f else 0f
+        val sway = stride * .18f
+        val lean = if (mood == Mood.WALK || mood == Mood.CROSS) stride * .30f else 0f
+        val gaitBob = if (mood == Mood.WALK || mood == Mood.CROSS) abs(stride) * .18f else 0f
         p.style = Paint.Style.FILL
         p.color = -1
         p.alpha = 255
         p.isFilterBitmap = true
         n.save()
-        n.translate(x + sway, y - bob)
+        n.translate(x + sway, y - bob - gaitBob)
         n.rotate(lean, 0f, -height * .52f)
         n.scale(dir, 1f)
         val dst = RectF(-width * .5f, -height, width * .5f, 0f)
