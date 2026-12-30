@@ -524,9 +524,9 @@ private class StreetFX {
     // Inked, articulated street characters. Coordinates are relative to the soles.
     private fun drawPed(n: NativeCanvas, p: Paint, x: Float, y: Float, scale: Float,
                         stride: Float, bob: Float, mood: Mood, id: Int, dir: Float,
-                        animationFrame: Int = 0) {
+                        animationFrame: Int = 0, headYaw: Float = 0f) {
         people3d.draw(n, x, y, scale, stride, bob, mood == Mood.WALK || mood == Mood.CROSS,
-            mood == Mood.TALK || mood == Mood.PHONE || mood == Mood.REACT, id, dir, animationFrame)
+            mood == Mood.TALK || mood == Mood.PHONE || mood == Mood.REACT, id, dir, animationFrame, headYaw)
 
     }
     private fun chase(n: NativeCanvas, p: Paint, t: Double) {
