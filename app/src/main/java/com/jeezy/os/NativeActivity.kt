@@ -171,12 +171,12 @@ class NativeActivity : ComponentActivity() {
                                 }
                                 Button(onClick = {
                                     activeSpeaker = "jeezy"
-                                    speech.voice = offlineVoices.firstOrNull { it.name == selectedVoice }
+                                    offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
                                     speech.speak("Jeezy voice test. What's good?", TextToSpeech.QUEUE_FLUSH, null, "jeezy-test")
                                 }, enabled = ttsReady) { Text("TEST JEEZY VOICE") }
                                 Button(onClick = {
                                     activeSpeaker = "spy"
-                                    speech.voice = offlineVoices.firstOrNull { it.name == selectedSpyVoice }
+                                    offlineVoices.firstOrNull { it.name == selectedSpyVoice }?.let { speech.voice = it }
                                     speech.speak("I'm right here. I been watching the whole block.", TextToSpeech.QUEUE_FLUSH, null, "spy-test")
                                 }, enabled = ttsReady && spyTalkEnabled) { Text("TEST SPY VOICE + ANIMATION") }
                             }
@@ -258,7 +258,7 @@ class NativeActivity : ComponentActivity() {
                                         turns = ChatRules.bound(turns + Turn("user", prompt))
                                         prompt = ""
                                         state = state.start()
-                                        val history = turns
+                                        val history = ChatRules.bound(listOf(Turn("system", "You are Jeezy, the user's personal Bronx-born street-smart AI character inside JEEZY OS. Keep your voice confident, witty, direct and natural. Remember the conversation context supplied in the messages. Do not claim to perform actions you cannot perform.")) + turns, limit = 19)
                                         val url = endpoint
                                         val selected = model
                                         val token = key
@@ -270,7 +270,7 @@ class NativeActivity : ComponentActivity() {
                                                 state = state.done()
                                                 if (voiceOutputEnabled && ttsReady) {
                                                     activeSpeaker = "jeezy"
-                                                    speech.voice = offlineVoices.firstOrNull { it.name == selectedVoice }
+                                                    offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
                                                     speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-reply")
                                                 }
                                             } catch (e: CancellationException) { throw e }
@@ -291,7 +291,7 @@ class NativeActivity : ComponentActivity() {
                                         prompt = ""
                                         val history = ChatRules.bound(
                                             listOf(Turn("system", "You are the hidden Spy character in JEEZY OS. Reply in first person, with a distinct witty Bronx street-side personality. Keep answers concise and never claim to be Jeezy.")) +
-                                                turns + Turn("user", question)
+                                                ChatRules.bound(turns, limit = 18) + Turn("user", question)
                                         )
                                         state = state.start()
                                         val url = endpoint
@@ -305,7 +305,7 @@ class NativeActivity : ComponentActivity() {
                                                 state = state.done()
                                                 if (voiceOutputEnabled && ttsReady) {
                                                     activeSpeaker = "spy"
-                                                    speech.voice = offlineVoices.firstOrNull { it.name == selectedSpyVoice }
+                                                    offlineVoices.firstOrNull { it.name == selectedSpyVoice }?.let { speech.voice = it }
                                                     speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "spy-reply")
                                                 }
                                             } catch (e: CancellationException) { throw e }
