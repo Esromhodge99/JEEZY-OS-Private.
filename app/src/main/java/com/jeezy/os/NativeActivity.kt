@@ -60,10 +60,13 @@ class NativeActivity : ComponentActivity() {
                 else state = ChatState(Phase.ERROR, "Microphone permission is required for voice input")
             }
             val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (granted) camera.launch(null)
+                if (granted) videoChat = true
                 else state = ChatState(Phase.ERROR, "Camera permission is required for camera capture")
             }
             var boot by remember { mutableStateOf(true) }
+            var videoChat by remember { mutableStateOf(false) }
+            var autoVoice by remember { mutableStateOf(false) }
+            var autoMessage by remember { mutableStateOf("") }
             var settings by remember { mutableStateOf(false) }
             var systems by remember { mutableStateOf(false) }
             var voiceStudio by remember { mutableStateOf(false) }
@@ -115,18 +118,29 @@ class NativeActivity : ComponentActivity() {
             var turns by remember { mutableStateOf(emptyList<Turn>()) }
             MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFE5B85C), background = Color(0xFF080D17), surface = Color(0xFF111B2A), onSurface = Color(0xFFE6EAF3))) {
                 Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize().imePadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxSize().imePadding().padding(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking && spyTalkEnabled)
-                        if (!boot) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        } else if (!settings && !systems && !voiceStudio && !videoChat) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking && spyTalkEnabled)
+                        if (!boot && !settings && !systems && !voiceStudio && !videoChat) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
                             TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
                             TextButton(onClick = { voiceStudio = !voiceStudio; settings = false; systems = false }) { Text("VOICE STUDIO") }
                         }
+                        if (!boot && (settings || systems || voiceStudio || videoChat)) {
+                            Button(onClick = { settings = false; systems = false; voiceStudio = false; videoChat = false }) { Text("‹ BACK TO CHAT") }
+                        }
                         if (boot) {
                             Spacer(Modifier.height(1.dp))
+                        } else if (videoChat) {
+                            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("JEEZY / VIDEO CHAT", color = Color(0xFFE5B85C))
+                                NightBlockScene(assistantSpeaking, spySpeaking && spyTalkEnabled)
+                                Text("YOUR FRONT CAMERA")
+                                FrontCameraPreview(Modifier.fillMaxWidth().weight(1f))
+                                Text("Local preview only. Video is not sent to the AI.", fontSize = 12.sp)
+                            }
                         } else if (systems) {
                             WorkspaceScreen { task -> prompt = task; systems = false }
                         } else if (voiceStudio) {
