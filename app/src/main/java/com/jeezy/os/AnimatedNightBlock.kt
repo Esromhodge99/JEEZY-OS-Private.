@@ -15,9 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlin.math.*
 
-/** Cached raster layers keep SVG parsing and rendering off the animation loop. */
+/** Cached illustration layers plus lightweight frame-driven scene animation. */
 @Composable
-fun AnimatedNightBlock(talking: Boolean = false) {
+fun AnimatedNightBlock(talking: Boolean = false, spyTalkEnabled: Boolean = false) {
     val context = LocalContext.current
     val layers = remember(context) {
         listOf("night_background.svg", "night_body.svg", "night_head.svg",
@@ -35,7 +35,7 @@ fun AnimatedNightBlock(talking: Boolean = false) {
         val start = withFrameMillis { it }
         while (true) withFrameMillis { elapsed = it - start }
     }
-    Canvas(Modifier.fillMaxWidth().height(210.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(278.dp)) {
         drawIntoCanvas { c ->
             val n = c.nativeCanvas
             val scale = min(size.width / 530f, size.height / 440f)
@@ -49,17 +49,32 @@ fun AnimatedNightBlock(talking: Boolean = false) {
             n.scale(scale, scale)
             n.clipRect(rect)
             n.drawBitmap(layers[0], null, rect, p)
+
+            // Moving saucer, soft engine glow and a short volumetric beam.
+            drawUfo(n, p, t)
+
+            // Three pedestrians at different sidewalk depths. Their proportions,
+            // stride and shadow size vary to create a continuous perspective loop.
+            for (i in 0..2) {
+                val cycle = ((t * (18.0 + i * 3.0) + i * 177.0) % 650.0)
+                val x = (cycle - 65.0).toFloat()
+                val depth = .60f + i * .16f
+                val ground = 303f - i * 19f
+                drawPedestrian(n, p, x, ground, depth, t * (2.8 + i * .25) + i)
+            }
+
+            // Fine rain remains behind the foreground character.
             p.color = 0xffb8c9df.toInt()
-            p.alpha = 85
-            p.strokeWidth = 0.7f
+            p.alpha = 75
+            p.strokeWidth = .7f
             for (i in 0 until 42) {
                 val x = ((i * 79 + t * 23) % 560).toFloat() - 15f
                 val y = ((i * 47 + t * 105) % 440).toFloat()
                 n.drawLine(x, y, x - 3f, y + 9f, p)
             }
             p.alpha = 255
-            p.color = -1
-            // Passing traffic stays on the roadway, behind the character.
+
+            // Traffic moves along the roadway behind Jeezy.
             for (i in 0..1) {
                 val x = (((t * (32 + i * 11) + i * 290) % 690) - 100).toFloat()
                 val y = 278f - i * 14f
@@ -72,6 +87,11 @@ fun AnimatedNightBlock(talking: Boolean = false) {
                 n.drawCircle(x + 11f, y + 13f, 4f, p)
                 n.drawCircle(x + 42f, y + 13f, 4f, p)
             }
+
+            // Spy stays tucked behind the same trash can at the original right edge.
+            // The optional speech reaction only lifts his head a few pixels smoothly.
+            if (spyTalkEnabled && talking) drawSpySpeech(n, p, t)
+
             p.color = -1
             n.save()
             n.translate(0f, (sin(t * 1.8) * 1.4).toFloat())
@@ -80,10 +100,93 @@ fun AnimatedNightBlock(talking: Boolean = false) {
             n.save()
             n.translate(0f, (sin(t * 1.8) * 1.4).toFloat())
             n.rotate((sin(t * 0.8) * 1.4).toFloat(), 265f, 325f)
-            val frame = if (elapsed % 4200L in 0L..140L) 3 else if (talking && elapsed % 340L < 170L) 4 else 2
+            val frame = if (elapsed % 4200L in 0L..140L) 3 else if (talking && elapsed % 300L < 150L) 4 else 2
             n.drawBitmap(layers[frame], null, rect, p)
             n.restore()
             n.restore()
         }
     }
+}
+
+private fun drawUfo(canvas: NativeCanvas, paint: Paint, time: Double) {
+    val x = 405f + (sin(time * .32) * 36f).toFloat()
+    val y = 76f + (sin(time * .7) * 5f).toFloat()
+    paint.style = Paint.Style.FILL
+    paint.color = 0x243de4ff
+    canvas.drawOval(x - 44f, y + 8f, x + 44f, y + 39f, paint)
+    paint.color = 0x1c9ce8f4
+    val beam = android.graphics.Path().apply {
+        moveTo(x - 17f, y + 24f); lineTo(x + 17f, y + 24f)
+        lineTo(x + 38f, y + 91f); lineTo(x - 38f, y + 91f); close()
+    }
+    canvas.drawPath(beam, paint)
+    paint.color = 0xff899aa8.toInt()
+    canvas.drawOval(x - 35f, y, x + 35f, y + 24f, paint)
+    paint.color = 0xffd8e6e8.toInt()
+    canvas.drawOval(x - 19f, y - 13f, x + 19f, y + 12f, paint)
+    paint.color = 0xffb8f3ff.toInt()
+    for (i in 0..4) canvas.drawCircle(x - 24f + i * 12f, y + 11f, 2.1f, paint)
+    paint.color = 0x88f5d995.toInt()
+    canvas.drawOval(x - 27f, y + 18f, x + 27f, y + 25f, paint)
+}
+
+private fun drawPedestrian(
+    canvas: NativeCanvas,
+    paint: Paint,
+    x: Float,
+    ground: Float,
+    depth: Float,
+    phase: Double
+) {
+    val s = depth.coerceIn(.55f, 1.05f)
+    val stride = sin(phase).toFloat()
+    val armSwing = -stride * 7f * s
+    val legSwing = stride * 9f * s
+    val head = 7.2f * s
+    paint.style = Paint.Style.FILL
+    paint.color = 0x65050810
+    canvas.drawOval(x - 11f * s, ground - 1f, x + 11f * s, ground + 3f * s, paint)
+
+    // Legs and shoes, with opposing gait.
+    paint.color = 0xff171d28.toInt()
+    canvas.drawRoundRect(x - 5f*s, ground - 24f*s, x - 1f*s, ground - 4f*s + legSwing, 2f*s, 2f*s, paint)
+    canvas.drawRoundRect(x + 1f*s, ground - 24f*s, x + 5f*s, ground - 4f*s - legSwing, 2f*s, 2f*s, paint)
+    paint.color = 0xff090d14.toInt()
+    canvas.drawRoundRect(x - 8f*s, ground - 6f*s + legSwing, x - 1f*s, ground - 2f*s + legSwing, 2f*s, 2f*s, paint)
+    canvas.drawRoundRect(x + 1f*s, ground - 6f*s - legSwing, x + 8f*s, ground - 2f*s - legSwing, 2f*s, 2f*s, paint)
+
+    // Coat, shoulders, collar, arms and hands.
+    paint.color = if (depth > .8f) 0xff344353.toInt() else 0xff4a3b3b.toInt()
+    canvas.drawRoundRect(x - 8f*s, ground - 38f*s, x + 8f*s, ground - 20f*s, 4f*s, 4f*s, paint)
+    paint.color = 0xff202b38.toInt()
+    canvas.drawRoundRect(x - 11f*s, ground - 37f*s, x - 7f*s, ground - 23f*s + armSwing, 2f*s, 2f*s, paint)
+    canvas.drawRoundRect(x + 7f*s, ground - 37f*s, x + 11f*s, ground - 23f*s - armSwing, 2f*s, 2f*s, paint)
+    paint.color = 0xff94694f.toInt()
+    canvas.drawCircle(x - 9f*s, ground - 22f*s + armSwing, 2.2f*s, paint)
+    canvas.drawCircle(x + 9f*s, ground - 22f*s - armSwing, 2.2f*s, paint)
+    paint.color = 0xff80543f.toInt()
+    canvas.drawCircle(x, ground - 44f*s, head, paint)
+    paint.color = 0xff17171a.toInt()
+    canvas.drawArc(x - head - 1f, ground - 52f*s, x + head + 1f, ground - 37f*s, 180f, 180f, true, paint)
+    paint.color = 0xffd9c3a8.toInt()
+    canvas.drawLine(x - 3f*s, ground - 44f*s, x + 3f*s, ground - 44f*s, paint)
+}
+
+private fun drawSpySpeech(canvas: NativeCanvas, paint: Paint, time: Double) {
+    val lift = (1f - cos((time * 4.2).toFloat())) * 5.5f
+    val cx = 482f
+    val cy = 354f - lift
+    paint.color = 0xff80513e.toInt()
+    canvas.drawOval(cx - 13f, cy - 18f, cx + 13f, cy + 13f, paint)
+    paint.color = 0xff171c28.toInt()
+    canvas.drawArc(cx - 16f, cy - 23f, cx + 16f, cy + 7f, 180f, 180f, true, paint)
+    paint.color = 0xfff4e9d7.toInt()
+    canvas.drawOval(cx - 10f, cy - 5f, cx - 1f, cy + 5f, paint)
+    canvas.drawOval(cx + 1f, cy - 5f, cx + 10f, cy + 5f, paint)
+    paint.color = 0xff17191c.toInt()
+    canvas.drawCircle(cx - 5f, cy, 2.5f, paint)
+    canvas.drawCircle(cx + 5f, cy, 2.5f, paint)
+    paint.color = 0xff2a1215.toInt()
+    val mouthOpen = 2f + (sin(time * 17.0).toFloat().absoluteValue * 4f)
+    canvas.drawOval(cx - 4f, cy + 7f, cx + 4f, cy + 7f + mouthOpen, paint)
 }
