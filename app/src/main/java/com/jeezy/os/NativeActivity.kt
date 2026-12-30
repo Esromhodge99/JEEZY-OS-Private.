@@ -392,7 +392,7 @@ class NativeActivity : ComponentActivity() {
                                         val token = key
                                         request = scope.launch {
                                             try {
-                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge)) }
+                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge), fallbackModel) }
                                                 ensureActive()
                                                 turns = ChatRules.bound(turns + Turn("assistant", reply))
                                                 state = state.done()
@@ -429,7 +429,7 @@ class NativeActivity : ComponentActivity() {
                                         val token = key
                                         request = scope.launch {
                                             try {
-                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge)) }
+                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge), fallbackModel) }
                                                 ensureActive()
                                                 turns = ChatRules.bound(turns + Turn("user", "[ASK SPY] $question") + Turn("assistant", "SPY: $reply"))
                                                 state = state.done()
