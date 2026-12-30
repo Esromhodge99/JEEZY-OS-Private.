@@ -221,6 +221,14 @@ class NativeActivity : ComponentActivity() {
                     if (!crowdMicEnabled) crowdLoudness = 0f
                 }
             }
+            LaunchedEffect(crowdMicEnabled) {
+                if (!crowdMicEnabled) {
+                    while (true) {
+                        delay(80L)
+                        crowdLoudness *= .72f
+                    }
+                }
+            }
             var turns by remember { mutableStateOf(emptyList<Turn>()) }
                             AutoVoiceListener(autoVoice && !boot && !settings && !systems && !voiceStudio, state.phase == Phase.RUNNING || assistantSpeaking) { spoken -> autoMessage = spoken }
                             LaunchedEffect(autoMessage) {
