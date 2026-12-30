@@ -106,6 +106,11 @@ class NativeActivity : ComponentActivity() {
                     "Cartoon" -> 1.65f to 1.22f
                     "Chipmunk" -> 1.95f to 1.38f
                     "Fast Talker" -> 1.05f to 1.42f
+                    "Comedic" -> 1.38f to 1.08f
+                    "Laid-back" -> 0.91f to 0.88f
+                    "Animated" -> 1.58f to 1.16f
+                    "Deadpan" -> 0.94f to 0.96f
+                    "Storyteller" -> 1.02f to 0.90f
                     "Robot" -> 0.88f to 0.82f
                     else -> 1.0f to 1.0f
                 }
@@ -222,7 +227,7 @@ class NativeActivity : ComponentActivity() {
                                 Text("VOICE EFFECT PRESETS", color = Color.White, fontWeight = FontWeight.Bold)
                                 Text("Free on-device effects. These change pitch and pace without a paid voice API.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf("Natural", "Deep", "Cartoon", "Chipmunk", "Fast Talker", "Robot").forEach { preset ->
+                                    listOf("Natural", "Deep", "Comedic", "Laid-back", "Animated", "Deadpan", "Storyteller", "Cartoon", "Chipmunk", "Fast Talker", "Robot").forEach { preset ->
                                         FilterChip(
                                             selected = voicePreset == preset,
                                             onClick = {
@@ -353,7 +358,23 @@ class NativeActivity : ComponentActivity() {
                             }
                         } else {
                             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                                turns.forEach { Text(it.role + ": " + it.content, color = Color(0xFFF2F4FA), fontSize = 14.sp) }
+                                turns.forEach { turn ->
+                                    val isUser = turn.role == "user"
+                                    val isSpy = turn.content.startsWith("SPY:")
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(.92f).align(if (isUser) androidx.compose.ui.Alignment.End else androidx.compose.ui.Alignment.Start),
+                                        color = if (isUser) Color(0xFF24364A) else if (isSpy) Color(0xFF29243A) else Color(0xFF172334),
+                                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, if (isUser) Color(0xFF55718D) else Color(0xFF354459))
+                                    ) {
+                                        Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(if (isUser) "YOU" else if (isSpy) "SPY" else "JEEZY",
+                                                color = if (isUser) Color(0xFF9EC9F1) else Color(0xFFE5B85C),
+                                                fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                            Text(turn.content.removePrefix("SPY:").trim(), color = Color(0xFFF2F4FA), fontSize = 14.sp)
+                                        }
+                                    }
+                                }
                                 Text(state.phase.name + if (state.message.isNotEmpty()) ": " + state.message else "", color = Color(0xFFB5C0D0))
                             }
                             photo?.let { image ->
