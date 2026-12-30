@@ -320,14 +320,14 @@ class NativeActivity : ComponentActivity() {
                     ChatClient().stream(url, selected, token, history) { delta ->
                         pending.append(delta)
                         mainHandler.post { streamingReply += delta }
-                        var cut = pending.indexOfAny(charArrayOf('.', '!', '?', '\\n'))
+                        var cut = pending.indexOfAny(charArrayOf('.', '!', '?', '\n'))
                         while (cut >= 0) {
                             val sentence = pending.substring(0, cut + 1).trim()
                             pending.delete(0, cut + 1)
                             if (sentence.isNotBlank() && voiceOutputEnabled && ttsReady) {
                                 mainHandler.post { speech.speak(sentence, TextToSpeech.QUEUE_ADD, null, "stream-" + System.nanoTime()) }
                             }
-                            cut = pending.indexOfAny(charArrayOf('.', '!', '?', '\\n'))
+                            cut = pending.indexOfAny(charArrayOf('.', '!', '?', '\n'))
                         }
                     }
                 }
@@ -348,6 +348,7 @@ class NativeActivity : ComponentActivity() {
                         try {
                             val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                             ensureActive()
+                            streamingReply = ""
                             turns = ChatRules.bound(turns + Turn("assistant", reply))
                             state = state.done()
                         } catch (e: CancellationException) { throw e }
@@ -375,7 +376,8 @@ class NativeActivity : ComponentActivity() {
                                             try {
                                                 val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                                                 ensureActive()
-                                                turns = ChatRules.bound(turns + Turn("assistant", reply))
+                                                streamingReply = ""
+                            turns = ChatRules.bound(turns + Turn("assistant", reply))
                                                 state = state.done()
                                             } catch (e: CancellationException) { throw e }
                                             catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
@@ -702,7 +704,8 @@ class NativeActivity : ComponentActivity() {
                                             try {
                                                 val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                                                 ensureActive()
-                                                turns = ChatRules.bound(turns + Turn("assistant", reply))
+                                                streamingReply = ""
+                            turns = ChatRules.bound(turns + Turn("assistant", reply))
                                                 state = state.done()
                                                 if (voiceOutputEnabled && ttsReady) {
                                                     activeSpeaker = "jeezy"
@@ -745,6 +748,7 @@ class NativeActivity : ComponentActivity() {
                                             try {
                                                 val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                                                 ensureActive()
+                                                streamingReply = ""
                                                 turns = ChatRules.bound(turns + Turn("user", "[ASK SPY] $question") + Turn("assistant", "SPY: $reply"))
                                                 state = state.done()
                                             } catch (e: CancellationException) { throw e }

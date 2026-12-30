@@ -106,7 +106,9 @@ class ChatClient {
         require(ChatRules.validConfig(endpoint, model)) { "Configure an HTTPS chat endpoint and model." }
         val url = chatUrl(endpoint)
         if (url.host.equals("generativelanguage.googleapis.com", true) && url.path.endsWith(":generateContent")) {
-            return send(endpoint, model, key, turns)
+            val completed = send(endpoint, model, key, turns)
+            onDelta(completed)
+            return completed
         }
         val secret = cleanKey(key)
         require(secret.isNotBlank()) { "No API key saved — add your provider key in SETTINGS" }
