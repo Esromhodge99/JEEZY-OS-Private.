@@ -333,58 +333,93 @@ private class StreetFX {
         }
         if (near) chase(n,p,t)
     }
-    // Shared outlined full-body rig; local coordinates are relative to ground contact.
+    // Inked, articulated street characters. Coordinates are relative to the soles.
     private fun drawPed(n: NativeCanvas, p: Paint, x: Float, y: Float, scale: Float,
                         stride: Float, bob: Float, mood: Mood, id: Int, dir: Float) {
         n.save()
         n.translate(x, y)
         n.scale(scale * dir, scale)
-        p.style = Paint.Style.FILL
-        val ink = 0xff171b24.toInt()
-        val skin = when (id % 3) { 0 -> 0xffae7958.toInt(); 1 -> 0xffd0a17c.toInt(); else -> 0xff80513e.toInt() }
-        val coat = when (id % 4) { 0 -> 0xff485d71.toInt(); 1 -> 0xff845e49.toInt(); 2 -> 0xff4e6758.toInt(); else -> 0xff34455c.toInt() }
-        val step = stride * .55f
-        fun limb(x1: Float, y1: Float, x2: Float, y2: Float, width: Float, color: Int) {
-            p.style = Paint.Style.STROKE
-            p.strokeCap = Paint.Cap.ROUND
-            p.color = ink; p.strokeWidth = width + 2f; n.drawLine(x1,y1,x2,y2,p)
+        val ink = 0xff151a23.toInt()
+        val skin = when (id % 4) { 0 -> 0xffa66f50.toInt(); 1 -> 0xffd3a17c.toInt(); 2 -> 0xff704934.toInt(); else -> 0xffbd8764.toInt() }
+        val coat = when (id % 4) { 0 -> 0xff50667b.toInt(); 1 -> 0xff906448.toInt(); 2 -> 0xff536d59.toInt(); else -> 0xff42546b.toInt() }
+        val light = 0xffa0a6ac.toInt()
+        val pants = 0xff344153.toInt()
+        val shade = 0xff293344.toInt()
+        val step = stride * .72f
+        val path = android.graphics.Path()
+        fun shape(color: Int, vararg xy: Float) {
+            path.reset(); path.moveTo(xy[0], xy[1])
+            var k = 2
+            while (k < xy.size) { path.lineTo(xy[k], xy[k+1]); k += 2 }
+            path.close(); p.style = Paint.Style.FILL; p.color = color; n.drawPath(path, p)
+        }
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float, width: Float, color: Int) {
+            p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
             p.color = color; p.strokeWidth = width; n.drawLine(x1,y1,x2,y2,p)
             p.style = Paint.Style.FILL
         }
+        fun limb(x1: Float, y1: Float, x2: Float, y2: Float, width: Float, color: Int) {
+            line(x1,y1,x2,y2,width+2f,ink); line(x1,y1,x2,y2,width,color)
+        }
+        // Rear leg, then front leg; separate knees and sneaker soles.
         for (side in listOf(-1f, 1f)) {
-            val knee = side * step * .6f
-            limb(side*3f,-20f,side*3f+knee,-10f,5f,0xff303e50.toInt())
-            limb(side*3f+knee,-10f,side*3f+side*step,-2f,4f,0xff263444.toInt())
-            p.color=ink; n.drawRoundRect(side*3f+side*step-3f,-4f,side*3f+side*step+6f,1f,2f,2f,p)
-            p.color=0xffa6a5a0.toInt(); n.drawRect(side*3f+side*step-2f,-1f,side*3f+side*step+5f,0f,p)
+            val hip = side*3.5f
+            val knee = hip + side*step*.55f
+            val foot = hip + side*step
+            limb(hip,-22f,knee,-12f,6f,if(side<0) shade else pants)
+            limb(knee,-12f,foot,-3f,4.8f,if(side<0) shade else pants)
+            line(knee-1f,-11f,knee+1f,-9f,1f,0xff647084.toInt())
+            shape(ink,foot-3f,-5f,foot+3f,-5f,foot+8f,-2f,foot+8f,1f,foot-4f,1f)
+            shape(0xff687582.toInt(),foot-2f,-4f,foot+2f,-4f,foot+6f,-2f,foot-2f,-1f)
+            line(foot-3f,0f,foot+7f,0f,1.3f,0xffc2b9a5.toInt())
+            line(foot+1f,-3f,foot+4f,-2f,.8f,light)
         }
         n.translate(0f,-bob)
-        p.color=ink; n.drawRoundRect(-9f,-36f,9f,-17f,5f,5f,p)
-        p.color=coat; n.drawRoundRect(-7.5f,-35f,7.5f,-19f,4f,4f,p)
-        p.color=0x55405060; n.drawRoundRect(2f,-33f,7f,-20f,2f,2f,p)
-        if (id % 4 == 1) {
-            p.color=ink; p.strokeWidth=1f
-            for (j in 0..2) n.drawLine(-7f,-30f+j*4f,7f,-30f+j*4f,p)
+        // Back arm and hood sit behind the jacket.
+        val swing = step*.65f
+        limb(-8f,-34f,-11f-swing,-27f,5.5f,shade)
+        limb(-11f-swing,-27f,-10f-swing,-20f,4.5f,coat)
+        p.color=skin; n.drawOval(-13f-swing,-22f,-8f-swing,-17f,p)
+        if (id%4==0) {
+            p.color=ink; n.drawOval(-10f,-42f,9f,-29f,p)
+            p.color=coat; n.drawOval(-8.5f,-41f,7.5f,-30f,p)
         }
-        if (id % 4 == 0) {
-            p.color=coat; n.drawOval(-9f,-39f,8f,-30f,p)
-            p.color=0xffa2a6a5.toInt(); n.drawLine(0f,-32f,0f,-22f,p)
+        shape(ink,-10f,-34f,-6f,-38f,6f,-38f,11f,-33f,9f,-18f,-9f,-18f)
+        shape(coat,-8.5f,-33f,-5f,-36f,5f,-36f,9f,-32f,7f,-20f,-7f,-20f)
+        shape(0xff344052.toInt(),5f,-35f,9f,-32f,7f,-20f,3f,-20f)
+        line(-7f,-21f,6f,-21f,1.3f,ink)
+        if(id%4==0) {
+            line(0f,-35f,0f,-22f,1f,light)
+            line(-5f,-26f,-2f,-25f,1f,ink); line(2f,-25f,5f,-26f,1f,ink)
+        } else if(id%4==1) {
+            for(j in 0..2) line(-7f,-31f+j*4f,6f,-30f+j*4f,.9f,ink)
+        } else if(id%4==2) {
+            line(-4f,-33f,-1f,-30f,1.1f,light)
+            shape(ink,-6f,-29f,-2f,-29f,-2f,-26f,-6f,-26f)
+        } else {
+            line(-5f,-34f,0f,-30f,1f,light)
+            line(5f,-34f,0f,-30f,1f,light)
         }
-        val gesture = if (mood == Mood.PHONE || mood == Mood.TALK || mood == Mood.REACT) 5f else 0f
-        for (side in listOf(-1f,1f)) {
-            val swing=side*step*.7f
-            limb(side*8f,-32f,side*10f+swing,-25f,4.5f,coat)
-            limb(side*10f+swing,-25f,side*9f+swing,-19f-gesture,3.5f,coat)
-            p.color=skin; n.drawCircle(side*9f+swing,-18f-gesture,2.4f,p)
-        }
-        p.color=skin; n.drawRect(-3f,-40f,3f,-34f,p)
-        p.color=ink; n.drawOval(-7f,-50f,7f,-36f,p)
-        p.color=skin; n.drawOval(-5.5f,-48f,5.5f,-37f,p)
-        p.color=ink; n.drawArc(-7f,-51f,7f,-41f,180f,180f,true,p)
-        n.drawCircle(3f,-43f,1f,p)
-        if (id == 7) {
-            p.color=0xff263b52.toInt(); n.drawRoundRect(-8f,-51f,8f,-46f,2f,2f,p)
-            p.color=0xffd8b46c.toInt(); n.drawCircle(2f,-48f,1.5f,p)
+        val gesture = if(mood==Mood.PHONE || mood==Mood.TALK || mood==Mood.REACT) 6f else 0f
+        limb(8f,-33f,11f+swing,-26f,5.5f,coat)
+        limb(11f+swing,-26f,10f+swing,-19f-gesture,4.3f,coat)
+        p.color=skin; n.drawOval(8f+swing,-21f-gesture,13f+swing,-16f-gesture,p)
+        if(mood==Mood.PHONE) { p.color=ink; n.drawRoundRect(8f+swing,-28f,12f+swing,-20f,1f,1f,p) }
+        // Neck, cheek, ear, hair and a directional face.
+        p.color=ink; n.drawRect(-3.5f,-41f,4f,-35f,p)
+        p.color=skin; n.drawRect(-2.5f,-40f,3f,-35f,p)
+        p.color=ink; n.drawOval(-7.5f,-51f,7.5f,-37f,p)
+        p.color=skin; n.drawOval(-6f,-49f,6f,-38f,p)
+        shape(skin,4f,-45f,8f,-42f,4f,-41f)
+        p.color=ink; n.drawArc(-7.5f,-52f,7f,-41f,180f,180f,true,p)
+        p.color=skin; n.drawCircle(-5f,-43f,2f,p)
+        p.color=ink; n.drawCircle(4f,-44f,.9f,p)
+        line(2f,-40f,5f,-40f,.8f,ink)
+        if(id==7) {
+            p.color=0xff263b52.toInt(); n.drawRoundRect(-8f,-52f,8f,-46f,2f,2f,p)
+            line(-7f,-46f,10f,-46f,1.6f,ink)
+            p.color=0xffd8b46c.toInt(); n.drawCircle(3f,-49f,1.5f,p)
+            n.drawCircle(3f,-31f,1.6f,p)
         }
         n.restore()
     }
