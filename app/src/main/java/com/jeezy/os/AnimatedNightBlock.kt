@@ -50,9 +50,13 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
     // The atlas is bundled locally: no network image loading at runtime.
     // Crop the two full-body character rows once and reuse the decoded sprites.
     val npcSprites = remember(context) {
-        val atlas = requireNotNull(context.assets.open("jeezy_night_npc_atlas(1).webp").use {
-            BitmapFactory.decodeStream(it)
-        }) { "Unable to decode bundled NPC sprite atlas" }
+        val atlasStream = context.assets.open("jeezy_night_npc_atlas(1).webp")
+        val decodedAtlas = try {
+            BitmapFactory.decodeStream(atlasStream)
+        } finally {
+            atlasStream.close()
+        }
+        val atlas = requireNotNull(decodedAtlas) { "Unable to decode bundled NPC sprite atlas" }
         fun trimmed(x: Int, y: Int, w: Int, h: Int): Bitmap {
             val cell = Bitmap.createBitmap(atlas, x, y, w, h)
             var left = cell.width
@@ -75,7 +79,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             val b = (bottom + pad + 1).coerceAtMost(cell.height)
             return Bitmap.createBitmap(cell, l, t, r - l, b - t).also { cell.recycle() }
         }
-        buildList {
+        buildList<Bitmap> {
             // Fourteen individual standing characters across the first atlas row.
             val topSlots = 14
             val topWidth = atlas.width / topSlots
@@ -561,8 +565,8 @@ private class DistrictArt {
                 n.drawRect(wx,y,wx+12f,y+16f,p)
                 p.color=0xff4c4140.toInt(); n.drawLine(wx+6f,y,wx+6f,y+16f,p); n.drawLine(wx,y+8f,wx+12f,y+8f,p)
                 // Window glass, curtains, recessed frames and reflected light.
-                p.color=0x667e9bb0; n.drawRect(wx+1f,y+1f,wx+3f,y+7f,p)
-                p.color=0x553b2929; n.drawRect(wx+9f,y+1f,wx+11f,y+15f,p)
+                p.color=0x667e9bb0.toInt(); n.drawRect(wx+1f,y+1f,wx+3f,y+7f,p)
+                p.color=0x553b2929.toInt(); n.drawRect(wx+9f,y+1f,wx+11f,y+15f,p)
                 p.color=0x88e6bb85.toInt(); n.drawLine(wx+1f,y+1f,wx+10f,y+1f,p)
                 p.color=0xff74605b.toInt(); n.drawRect(wx-2f,y+17f,wx+14f,y+19f,p)
                 p.color=0xff26242b.toInt(); n.drawRect(wx-2f,y+19f,wx+14f,y+20f,p)
