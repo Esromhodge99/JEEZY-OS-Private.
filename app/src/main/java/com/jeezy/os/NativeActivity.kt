@@ -94,6 +94,7 @@ class NativeActivity : ComponentActivity() {
             var systems by remember { mutableStateOf(false) }
             var voiceStudio by remember { mutableStateOf(false) }
             var spyTalkEnabled by remember { mutableStateOf(prefs.getBoolean("spy_talk", false)) }
+            var crowdDensity by remember { mutableStateOf(prefs.getString("crowd_density", "Block") ?: "Block") }
             var voiceOutputEnabled by remember { mutableStateOf(prefs.getBoolean("voice_output", true)) }
             var selectedProvider by remember { mutableStateOf(prefs.getString("provider", "OpenAI") ?: "OpenAI") }
             var availableModels by remember { mutableStateOf(emptyList<String>()) }
@@ -202,7 +203,7 @@ class NativeActivity : ComponentActivity() {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 16.sp, fontFamily = FontFamily.Serif)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems && !voiceStudio && !videoChat && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking, Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 290.dp).fillMaxWidth())
+                        } else if (!settings && !systems && !voiceStudio && !videoChat && WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0) NightBlockScene((state.phase == Phase.RUNNING || assistantSpeaking) && activeSpeaker == "jeezy", spySpeaking, crowdDensity, when { state.phase == Phase.ERROR -> "ERROR"; state.phase == Phase.RUNNING -> "THINKING"; assistantSpeaking -> "VOICE"; spySpeaking || spyTalkEnabled -> "SPY"; else -> "IDLE" }, { role -> android.widget.Toast.makeText(this@NativeActivity, "$role noticed you. Tap again to get a street-side quip.", android.widget.Toast.LENGTH_SHORT).show() }, Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 290.dp).fillMaxWidth())
                         if (!boot && !settings && !systems && !voiceStudio && !videoChat) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
                             TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
@@ -313,6 +314,16 @@ class NativeActivity : ComponentActivity() {
                             }
                         } else if (settings) {
                             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("NIGHT BLOCK CROWD DENSITY", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text("Controls background civilians. Lower density reduces animation and battery load.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("Off", "Block", "Packed").forEach { density ->
+                                        FilterChip(selected = crowdDensity == density, onClick = {
+                                            crowdDensity = density
+                                            prefs.edit().putString("crowd_density", density).apply()
+                                        }, label = { Text(density) })
+                                    }
+                                }
                                 Text("PRIVATE KNOWLEDGE LIBRARY", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold)
                                 Text("Import a UTF-8 text or Markdown file (up to 20,000 characters). Reference text is stored on this device and sent with AI requests to your selected provider.", fontSize = 12.sp)
                                 Button(onClick = { importKnowledge.launch(arrayOf("text/plain", "text/markdown")) }) { Text("IMPORT KNOWLEDGE") }
@@ -561,8 +572,8 @@ private fun ToggleDotLabel(label: String, enabled: Boolean) {
 }
 
 @Composable
-fun NightBlockScene(talking: Boolean = false, spyTalkEnabled: Boolean = false, modifier: Modifier = Modifier) {
-    AnimatedNightBlock(talking, spyTalkEnabled, modifier = modifier)
+fun NightBlockScene(talking: Boolean = false, spyTalkEnabled: Boolean = false, crowdDensity: String = "Block", sceneEvent: String = "IDLE", onNpcTap: (String) -> Unit = {}, modifier: Modifier = Modifier) {
+    AnimatedNightBlock(talking, spyTalkEnabled, crowdDensity = crowdDensity, sceneEvent = sceneEvent, onNpcTap = onNpcTap, modifier = modifier)
 }
 
 @Composable
