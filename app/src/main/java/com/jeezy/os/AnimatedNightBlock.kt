@@ -392,7 +392,7 @@ private class StreetFX {
         heard.forEachIndexed { index, item ->
             val (id,ped,_) = item
             val attack = (loudness.coerceIn(0f,1f) * 1.8f).coerceIn(0f,1f)
-            val ease = if (reducedMotion) 1f else (0.76f + 0.24f * (1f - kotlin.math.exp(-((t * 7.0) % 3.0 + .2))).toFloat()).coerceIn(.76f,1f)
+            val ease = if (reducedMotion) 1f else (0.82f + 0.18f * (1f - kotlin.math.exp(-t.coerceAtMost(1.0) * 6.0)).toFloat())
             val cx = ped.x.coerceIn(30f,500f)
             val top = ped.y - 61f - index * 2f
             val scale = ease * (1f + if (reducedMotion) 0f else attack * .28f)
