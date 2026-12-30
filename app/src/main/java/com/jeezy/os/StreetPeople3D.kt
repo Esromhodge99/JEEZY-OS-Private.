@@ -89,13 +89,30 @@ internal class StreetPeople3D {
         }
         val step = if (moving) (stride/(7f*scale).coerceAtLeast(1f)).coerceIn(-1f,1f) else 0f
         val lean = if (moving) .07f else 0f
-        // Legs and shoes, articulated independently at hip and knee.
+        // Two-bone sagittal IK: solve the knee from hip and planted foot.
+        // The bend is clamped to the reachable leg length.
         for (side in intArrayOf(-1,1)) {
             val sx=side*.115f
             val swing=step*side*.20f
-            part(sx,.67f,swing*.5f,.105f,.25f,.11f,pants,swing*1.5f)
-            part(sx,.27f,swing,.083f,.23f,.09f,pants,swing*.7f)
-            part(sx,.075f,swing+.065f,.105f,.075f,.18f,shoe)
+            val lift=if (moving) abs(step)*.055f else 0f
+            val hipH=.91f; val hipZ=0f
+            val footH=.105f+lift; val footZ=swing
+            val dh=footH-hipH; val dz=footZ-hipZ
+            val distance=sqrt(dh*dh+dz*dz).coerceAtLeast(.001f)
+            val upper=.43f; val lower=.43f
+            val along=((upper*upper-lower*lower+distance*distance)/(2f*distance)).coerceIn(0f,upper)
+            val bend=sqrt((upper*upper-along*along).coerceAtLeast(0f))
+            val kneeH=hipH+dh/distance*along+dz/distance*bend
+            val kneeZ=hipZ+dz/distance*along-dh/distance*bend
+            fun limb(h1: Float,z1: Float,h2: Float,z2: Float,r: Float) {
+                val dy=h2-h1; val zz=z2-z1
+                val length=sqrt(dy*dy+zz*zz)
+                val tilt=atan2(zz,dy)
+                part(sx,(h1+h2)*.5f,(z1+z2)*.5f,r,length*.5f+.045f,r,pants,tilt)
+            }
+            limb(hipH,hipZ,kneeH,kneeZ,.10f)
+            limb(kneeH,kneeZ,footH,footZ,.083f)
+            part(sx,.075f+lift,footZ+.065f,.105f,.075f,.18f,shoe)
         }
         part(0f,.91f,0f,.23f,.20f,.15f,pants)
         part(0f,1.22f,lean,.27f,.35f,.17f,coat)
