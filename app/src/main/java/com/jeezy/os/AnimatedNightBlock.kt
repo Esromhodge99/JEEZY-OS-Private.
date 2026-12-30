@@ -232,6 +232,13 @@ private class StreetFX {
         return true
     }
 
+    // Cache one crossing reservation per 35-second route in the 210-second loop.
+    private val crossingStarts by lazy {
+        DoubleArray(7) { slot ->
+            val start = slot * 35.0 - 4 * 5.3
+            (8..24).map { start + it }.firstOrNull { crossingClear(it, 5.0) } ?: Double.NaN
+        }
+    }
     private fun pedestrian(i: Int, t: Double): Ped {
         // Six independent 35-second schedules; paired friends share a conversation.
         val phase = (t + when (i) { 0, 1 -> 0.0; 2, 3 -> 11.0; else -> i * 5.3 }) % 35.0
@@ -252,14 +259,19 @@ private class StreetFX {
             }
         }
         if (i == 4) {
+            val routeStart = t - phase
+            val slot = ((routeStart / 35.0).roundToInt() % 7 + 7) % 7
+            val reserved = crossingStarts[slot]
+            // Reservations are relative to the loop; shift to this route's actual start.
+            val crossAt = if (reserved.isNaN()) Double.POSITIVE_INFINITY
+                else reserved - (slot * 35.0 - 4 * 5.3)
             return when {
                 phase < 8 -> walk(-20f,243f,phase/8)
-                phase < 15 -> Ped(243f,264f,1f,Mood.WAIT,t+i)
-                phase < 20 && crossingClear(t - (phase-15),5.0) ->
-                    Ped(243f,264f+54f*((phase-15)/5).toFloat(),1f,Mood.CROSS,t+i)
-                phase < 20 -> Ped(243f,264f,1f,Mood.WAIT,t+i)
-                phase < 25 -> Ped(243f,318f,1f,Mood.PHONE,t+i)
-                else -> walk(243f,560f,(phase-25)/10,318f)
+                phase < crossAt -> Ped(243f,264f,1f,Mood.WAIT,t+i)
+                phase < crossAt + 5 -> Ped(243f,264f+54f*((phase-crossAt)/5).toFloat(),1f,Mood.CROSS,t+i)
+                crossAt.isInfinite() -> Ped(243f,264f,1f,Mood.WAIT,t+i)
+                phase < crossAt + 7 -> Ped(243f,318f,1f,Mood.PHONE,t+i)
+                else -> walk(243f,560f,(phase-crossAt-7)/(35-crossAt-7),318f)
             }
         }
         val start = if(dir > 0) -20f else 550f
@@ -518,6 +530,10 @@ private class DistrictArt {
         p.color=0xff20242a.toInt(); n.drawRect(437f,214f,530f,252f,p)
         p.color=0xff68442d.toInt(); n.drawRect(442f,225f,525f,249f,p)
         p.color=0xffc68a4c.toInt(); n.drawRect(447f,228f,484f,247f,p)
+        // Recessed deli entrance: pedestrian destination at x=465.
+        p.color=0xff24212a.toInt(); n.drawRect(456f,228f,474f,251f,p)
+        p.color=0xff735238.toInt(); n.drawRect(459f,230f,471f,249f,p)
+        p.color=0xffd7b176.toInt(); n.drawRect(468f,240f,470f,243f,p)
         p.color=0xff29343a.toInt(); n.drawRect(489f,228f,522f,249f,p)
         p.color=0xff647079.toInt()
         for(i in 0..5) n.drawLine(490f,230f+i*3f,521f,230f+i*3f,p)
