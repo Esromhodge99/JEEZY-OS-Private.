@@ -2,6 +2,8 @@ package com.jeezy.os
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -304,7 +306,37 @@ class NativeActivity : ComponentActivity() {
             var turns by remember { mutableStateOf(ChatHistoryStore.load(prefs)) }
             SideEffect { ChatHistoryStore.save(prefs, turns) }
             var streamingReply by remember { mutableStateOf("") }
+            val mainHandler = remember { Handler(Looper.getMainLooper()) }
             var lastQuestion by remember { mutableStateOf("") }
+            suspend fun streamReply(url: String, selected: String, token: String, history: List<Turn>, speaker: String): String {
+                streamingReply = ""
+                val pending = StringBuilder()
+                if (voiceOutputEnabled && ttsReady) {
+                    val voiceName = if (speaker == "spy") selectedSpyVoice else selectedVoice
+                    offlineVoices.firstOrNull { it.name == voiceName }?.let { speech.voice = it }
+                    applyVoicePreset()
+                }
+                val full = withContext(Dispatchers.IO) {
+                    ChatClient().stream(url, selected, token, history) { delta ->
+                        pending.append(delta)
+                        mainHandler.post { streamingReply += delta }
+                        var cut = pending.indexOfAny(charArrayOf('.', '!', '?', '\\n'))
+                        while (cut >= 0) {
+                            val sentence = pending.substring(0, cut + 1).trim()
+                            pending.delete(0, cut + 1)
+                            if (sentence.isNotBlank() && voiceOutputEnabled && ttsReady) {
+                                mainHandler.post { speech.speak(sentence, TextToSpeech.QUEUE_ADD, null, "stream-" + System.nanoTime()) }
+                            }
+                            cut = pending.indexOfAny(charArrayOf('.', '!', '?', '\\n'))
+                        }
+                    }
+                }
+                val tail = pending.toString().trim()
+                if (tail.isNotBlank() && voiceOutputEnabled && ttsReady) {
+                    mainHandler.post { speech.speak(tail, TextToSpeech.QUEUE_ADD, null, "stream-tail-" + System.nanoTime()) }
+                }
+                return full
+            }
             val retryLastQuestion: () -> Unit = {
                 if (lastQuestion.isNotBlank() && state.phase != Phase.RUNNING) {
                     state = state.start()
@@ -314,16 +346,10 @@ class NativeActivity : ComponentActivity() {
                     val url = endpoint; val selected = model; val token = key
                     request = scope.launch {
                         try {
-                            val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge), fallbackModel) }
+                            val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                             ensureActive()
                             turns = ChatRules.bound(turns + Turn("assistant", reply))
                             state = state.done()
-                            if (voiceOutputEnabled && ttsReady) {
-                                activeSpeaker = "jeezy"
-                                offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
-                                applyVoicePreset()
-                                speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-retry")
-                            }
                         } catch (e: CancellationException) { throw e }
                         catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
                     }
@@ -347,16 +373,10 @@ class NativeActivity : ComponentActivity() {
                                         val url = endpoint; val selected = model; val token = key
                                         request = scope.launch {
                                             try {
-                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge), fallbackModel) }
+                                                val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                                                 ensureActive()
                                                 turns = ChatRules.bound(turns + Turn("assistant", reply))
                                                 state = state.done()
-                                                if (voiceOutputEnabled && ttsReady) {
-                                                    activeSpeaker = "jeezy"
-                                                    offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
-                                                    applyVoicePreset()
-                                                    speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-reply")
-                                                }
                                             } catch (e: CancellationException) { throw e }
                                             catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
                                         }
@@ -674,7 +694,7 @@ class NativeActivity : ComponentActivity() {
                                         val token = key
                                         request = scope.launch {
                                             try {
-                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge), fallbackModel) }
+                                                val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                                                 ensureActive()
                                                 turns = ChatRules.bound(turns + Turn("assistant", reply))
                                                 state = state.done()
@@ -717,16 +737,10 @@ class NativeActivity : ComponentActivity() {
                                         val token = key
                                         request = scope.launch {
                                             try {
-                                                val reply = withContext(Dispatchers.IO) { ChatClient().send(url, selected, token, KnowledgeLibrary.attach(history, knowledge), fallbackModel) }
+                                                val reply = streamReply(url, selected, token, KnowledgeLibrary.attach(history, knowledge), activeSpeaker)
                                                 ensureActive()
                                                 turns = ChatRules.bound(turns + Turn("user", "[ASK SPY] $question") + Turn("assistant", "SPY: $reply"))
                                                 state = state.done()
-                                                if (voiceOutputEnabled && ttsReady) {
-                                                    activeSpeaker = "spy"
-                                                    offlineVoices.firstOrNull { it.name == selectedSpyVoice }?.let { speech.voice = it }
-                                                    applyVoicePreset()
-                                                    speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "spy-reply")
-                                                }
                                             } catch (e: CancellationException) { throw e }
                                             catch (e: Exception) { state = state.fail(e.message ?: "Spy request failed") }
                                         }
