@@ -28,6 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
+import android.content.pm.PackageManager
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 
 class NativeActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -49,10 +52,44 @@ class NativeActivity : ComponentActivity() {
                 }
             }
             val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap -> photo = bitmap }
+            val speechPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted) mic.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM))
+                else state = ChatState(Phase.ERROR, "Microphone permission is required for voice input")
+            }
+            val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted) camera.launch(null)
+                else state = ChatState(Phase.ERROR, "Camera permission is required for camera capture")
+            }
             var boot by remember { mutableStateOf(true) }
-            LaunchedEffect(Unit) { delay(3500); boot = false }
+            LaunchedEffect(Unit) { delay(4200); boot = false }
             var settings by remember { mutableStateOf(false) }
             var systems by remember { mutableStateOf(false) }
+            var voiceStudio by remember { mutableStateOf(false) }
+            var spyTalkEnabled by remember { mutableStateOf(prefs.getBoolean("spy_talk", false)) }
+            var voiceOutputEnabled by remember { mutableStateOf(prefs.getBoolean("voice_output", true)) }
+            var selectedProvider by remember { mutableStateOf(prefs.getString("provider", "OpenAI") ?: "OpenAI") }
+            var ttsReady by remember { mutableStateOf(false) }
+            var offlineVoices by remember { mutableStateOf(emptyList<android.speech.tts.Voice>()) }
+            var selectedVoice by remember { mutableStateOf(prefs.getString("tts_voice", "") ?: "") }
+            var assistantSpeaking by remember { mutableStateOf(false) }
+            val speech = remember(this) { TextToSpeech(this) { status ->
+                ttsReady = status == TextToSpeech.SUCCESS
+            } }
+            DisposableEffect(speech) { onDispose { speech.stop(); speech.shutdown() } }
+            LaunchedEffect(ttsReady, selectedVoice) {
+                if (ttsReady) {
+                    val available = speech.voices?.filter { !it.isNetworkConnectionRequired } ?: emptyList()
+                    offlineVoices = available.sortedBy { it.name }
+                    val chosen = available.firstOrNull { it.name == selectedVoice } ?: available.firstOrNull()
+                    if (chosen != null) { speech.voice = chosen; selectedVoice = chosen.name }
+                    speech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) { assistantSpeaking = true }
+                        override fun onDone(utteranceId: String?) { assistantSpeaking = false }
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) { assistantSpeaking = false }
+                    })
+                }
+            }
             var turns by remember { mutableStateOf(emptyList<Turn>()) }
             var state by remember { mutableStateOf(ChatState()) }
             MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFE5B85C), background = Color(0xFF080D17), surface = Color(0xFF111B2A), onSurface = Color(0xFFE6EAF3))) {
@@ -61,22 +98,84 @@ class NativeActivity : ComponentActivity() {
                         Text("JEEZY OS  /  NIGHT BLOCK", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         if (boot) {
                             GoldenBoot { boot = false }
-                        } else if (!settings && !systems) NightBlockScene(state.phase == Phase.RUNNING)
+                        } else if (!settings && !systems && !voiceStudio) NightBlockScene(state.phase == Phase.RUNNING || assistantSpeaking, spyTalkEnabled)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { settings = !settings; systems = false }) { Text("Settings") }
-                            TextButton(onClick = { systems = !systems; settings = false }) { Text("30 systems") }
+                            TextButton(onClick = { settings = !settings; systems = false; voiceStudio = false }) { Text("SETTINGS") }
+                            TextButton(onClick = { systems = !systems; settings = false; voiceStudio = false }) { Text("30 SYSTEMS") }
+                            TextButton(onClick = { voiceStudio = !voiceStudio; settings = false; systems = false }) { Text("VOICE STUDIO") }
                             
                         }
                         if (boot) {
-                            Text("INITIALIZING · @eazyjesuz", color = Color(0xFFE5B85C))
-                            Button(onClick = { boot = false }) { Text("Enter system") }
+                            Spacer(Modifier.height(1.dp))
                         } else if (systems) {
                             WorkspaceScreen { task -> prompt = task; systems = false }
+                        } else if (voiceStudio) {
+                            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("VOICE CONTROL", color = Color(0xFFE5B85C), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Text("VOICE INPUT", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Use VOICE CHAT on the main screen. Android will request microphone access the first time.", color = Color(0xFFB5C0D0))
+                                Text("ON-DEVICE VOICES", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Only installed voices reporting no network requirement are shown. Available voice packs are managed by the installed Android speech engine; no ElevenLabs connection is used.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
+                                if (offlineVoices.isEmpty()) Text(if (ttsReady) "No offline voices are installed on this device." else "Checking installed speech engines…", color = Color(0xFFE5B85C))
+                                offlineVoices.forEach { voice ->
+                                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        RadioButton(selected = selectedVoice == voice.name, onClick = {
+                                            selectedVoice = voice.name
+                                            speech.voice = voice
+                                            prefs.edit().putString("tts_voice", voice.name).apply()
+                                        })
+                                        Column {
+                                            Text(voice.name, color = Color.White, fontSize = 13.sp)
+                                            Text(voice.locale.toLanguageTag(), color = Color(0xFF9EACC0), fontSize = 10.sp)
+                                        }
+                                    }
+                                }
+                                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Checkbox(checked = voiceOutputEnabled, onCheckedChange = { voiceOutputEnabled = it; prefs.edit().putBoolean("voice_output", it).apply() })
+                                    Text("Speak Jeezy's replies aloud", color = Color.White)
+                                }
+                                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Checkbox(checked = spyTalkEnabled, onCheckedChange = { spyTalkEnabled = it; prefs.edit().putBoolean("spy_talk", it).apply() })
+                                    Text("Enable Spy's jump-and-talk animation", color = Color.White)
+                                }
+                                Button(onClick = { speech.speak("Jeezy voice test. What's good?", TextToSpeech.QUEUE_FLUSH, null, "jeezy-test") }, enabled = ttsReady) { Text("TEST SELECTED VOICE") }
+                            }
                         } else if (settings) {
-                            OutlinedTextField(endpoint, { endpoint = it }, label = { Text("Chat completions URL") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(model, { model = it }, label = { Text("Model") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(key, { key = it }, label = { Text("API key (session only)") }, modifier = Modifier.fillMaxWidth())
-                            Button(onClick = { prefs.edit().putString("endpoint", endpoint).putString("model", model).apply(); settings = false }) { Text("Save") }
+                            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("AI PROVIDER PRESETS", color = Color(0xFFE5B85C), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                Text("Choose a provider to prefill its endpoint and default model. You only need to enter your API key.", color = Color(0xFFB5C0D0), fontSize = 12.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("OpenAI", "Gemini", "Grok", "Custom LLM").forEach { provider ->
+                                        FilterChip(selected = selectedProvider == provider, onClick = {
+                                            selectedProvider = provider
+                                            when (provider) {
+                                                "OpenAI" -> { endpoint = "https://api.openai.com/v1/chat/completions"; model = "gpt-4.1" }
+                                                "Gemini" -> { endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"; model = "gemini-2.5-flash" }
+                                                "Grok" -> { endpoint = "https://api.x.ai/v1/chat/completions"; model = "grok-3" }
+                                                else -> { endpoint = ""; model = "" }
+                                            }
+                                            prefs.edit().putString("provider", provider).apply()
+                                        }, label = { Text(provider, fontSize = 10.sp) })
+                                    }
+                                }
+                                val modelOptions = when (selectedProvider) {
+                                    "OpenAI" -> listOf("gpt-4.1", "gpt-4.1-mini", "gpt-4o", "gpt-4o-mini", "o3-mini")
+                                    "Gemini" -> listOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash")
+                                    "Grok" -> listOf("grok-3", "grok-3-mini", "grok-2-latest")
+                                    else -> emptyList()
+                                }
+                                if (modelOptions.isNotEmpty()) {
+                                    Text("MODEL PRESETS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        modelOptions.forEach { item -> FilterChip(selected = model == item, onClick = { model = item }, label = { Text(item, fontSize = 10.sp) }) }
+                                    }
+                                }
+                                OutlinedTextField(endpoint, { endpoint = it }, label = { Text("API endpoint URL (HTTPS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(model, { model = it }, label = { Text("Model ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(key, { key = it }, label = { Text("API key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                Button(onClick = { prefs.edit().putString("endpoint", endpoint).putString("model", model).apply(); settings = false }, enabled = endpoint.startsWith("https://") && model.isNotBlank()) { Text("SAVE PROVIDER SETTINGS") }
+                                Text("API key is currently session-only. Keep it private.", color = Color(0xFFE5B85C), fontSize = 11.sp)
+                            }
                         } else {
                             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                                 turns.forEach { Text(it.role + ": " + it.content) }
@@ -88,13 +187,19 @@ class NativeActivity : ComponentActivity() {
                             }
                             OutlinedTextField(prompt, { prompt = it }, label = { Text("Talk to Jeezy") }, modifier = Modifier.fillMaxWidth())
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
-                                    try { mic.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)) }
-                                    catch (e: Exception) { state = ChatState(Phase.ERROR, "Speech recognition unavailable") }
-                                }) { Text("Mic") }
-                                TextButton(onClick = {
-                                    try { camera.launch(null) } catch (e: Exception) { state = ChatState(Phase.ERROR, "Camera unavailable") }
-                                }) { Text("Camera") }
+                                OutlinedButton(onClick = {
+                                    try {
+                                        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                            mic.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM))
+                                        } else speechPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                                    } catch (e: Exception) { state = ChatState(Phase.ERROR, "Speech recognition unavailable") }
+                                }) { Text("VOICE CHAT") }
+                                OutlinedButton(onClick = {
+                                    try {
+                                        if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) camera.launch(null)
+                                        else cameraPermission.launch(android.Manifest.permission.CAMERA)
+                                    } catch (e: Exception) { state = ChatState(Phase.ERROR, "Camera unavailable") }
+                                }) { Text("CAMERA") }
                                 Button(enabled = state.phase != Phase.RUNNING && prompt.isNotBlank(), onClick = {
                                     if (!ChatRules.validConfig(endpoint, model)) {
                                         settings = true
@@ -112,6 +217,7 @@ class NativeActivity : ComponentActivity() {
                                                 ensureActive()
                                                 turns = ChatRules.bound(turns + Turn("assistant", reply))
                                                 state = state.done()
+                                                if (voiceOutputEnabled && ttsReady) speech.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jeezy-reply")
                                             } catch (e: CancellationException) { throw e }
                                             catch (e: Exception) { state = state.fail(e.message ?: "Request failed") }
                                         }
@@ -128,8 +234,8 @@ class NativeActivity : ComponentActivity() {
 }
 
 @Composable
-fun NightBlockScene(talking: Boolean = false) {
-    AnimatedNightBlock(talking)
+fun NightBlockScene(talking: Boolean = false, spyTalkEnabled: Boolean = false) {
+    AnimatedNightBlock(talking, spyTalkEnabled)
 }
 
 @Composable
