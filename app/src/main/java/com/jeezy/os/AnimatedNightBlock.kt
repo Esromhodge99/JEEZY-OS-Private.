@@ -315,7 +315,20 @@ private class StreetFX {
             if (!a.visible || ((a.y >= 300f) != near)) continue
             val reacting = (t % 70.0 in 32.0..40.0) && a.x in 130f..420f
             val mood = if (reacting) Mood.REACT else a.mood
-            val x = a.x + if(reacting) -a.dir*4f else 0f
+            // Local pedestrian avoidance: keep a personal-space gap without
+            // changing the scheduled route or crossing reservation.
+            var separation = 0f
+            for (j in 0..5) {
+                if (j == i) continue
+                val other = pedestrian(j,t)
+                if (!other.visible || abs(other.y-a.y)>3f) continue
+                val dx = a.x-other.x
+                if (abs(dx)<13f) {
+                    val sign = if (dx == 0f) { if (i<j) -1f else 1f } else if (dx<0f) -1f else 1f
+                    separation += sign*(13f-abs(dx))*.35f
+                }
+            }
+            val x = a.x + separation.coerceIn(-5f,5f) + if(reacting) -a.dir*4f else 0f
             val y = a.y
             val scale = .64f+(y-260f)*.008f
             val moving = mood == Mood.WALK || mood == Mood.CROSS
