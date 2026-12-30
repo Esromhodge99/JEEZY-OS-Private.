@@ -20,7 +20,7 @@ import kotlin.math.*
 
 /** Cached illustration layers plus lightweight frame-driven scene animation. */
 @Composable
-fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, reaction: String = "", crowdDensity: String = "Block", sceneEvent: String = "IDLE", onNpcTap: (String) -> Unit = {}, modifier: Modifier = Modifier) {
+fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, reaction: String = "", crowdDensity: String = "Block", sceneEvent: String = "IDLE", crowdLoudness: Float = 0f, reducedMotion: Boolean = false, onNpcTap: (String) -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val layers = remember(context) {
         listOf("night_background.svg", "night_body.svg", "night_head.svg",
@@ -58,12 +58,13 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             district.draw(canvas, Paint(Paint.ANTI_ALIAS_FLAG), 0.0)
         }
     }
+    val crowdDirector = remember { CrowdDirector() }
     var crowdPulse by remember { mutableStateOf("IDLE") }
-    LaunchedEffect(sceneEvent) {
-        // Independent low-frequency crowd director; never tied to token streaming.
+    LaunchedEffect(sceneEvent, crowdLoudness) {
+        // Hearing, suspicion and peer-alert updates are capped at 12.5 Hz.
         while (true) {
-            crowdPulse = sceneEvent
-            kotlinx.coroutines.delay(80L) // 12.5 Hz decision cadence
+            crowdPulse = crowdDirector.tick(sceneEvent, crowdLoudness)
+            kotlinx.coroutines.delay(80L)
         }
     }
     val reactionPath = remember { android.graphics.Path() }
@@ -111,7 +112,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             n.drawBitmap(districtLayer, null, rect, p)
             fx.lighting(n,p,cycle)
             fx.ufo(n,p,cycle)
-            fx.actors(n,p,cycle,crowdDensity,crowdPulse)
+            fx.actors(n,p,cycle,crowdDensity,crowdPulse,crowdLoudness,reducedMotion)
             streetMotion.progress = ((cycle % 2.0) / 2.0).toFloat()
             streetMotion.draw(n)
             fx.atmosphere(n,p,cycle)
@@ -226,6 +227,43 @@ private fun drawReaction(n: NativeCanvas, p: Paint, reaction: String, smile: and
 
 
 
+/** Hearing-cone suspicion model with neighbor alert spread; updated only by the 12.5 Hz director. */
+private class CrowdDirector {
+    private val suspicion = FloatArray(6)
+    private val x = floatArrayOf(128f,154f,210f,318f,244f,390f)
+    private val facing = floatArrayOf(1f,-1f,1f,-1f,1f,-1f)
+    fun tick(baseEvent: String, loudness: Float): String {
+        val scream = baseEvent == "SCREAM"
+        val intensity = maxOf(loudness, if (scream) .72f else 0f)
+        val heard = BooleanArray(6)
+        if (intensity >= .13f) {
+            for (i in 0..5) {
+                val dx = 265f - x[i]
+                // Forward-facing 120-degree cone approximation, with distance falloff.
+                val inCone = dx * facing[i] > -34f && abs(dx) < 205f
+                heard[i] = inCone
+                if (inCone) suspicion[i] = (suspicion[i] + intensity * .34f).coerceAtMost(1f)
+            }
+            // A nearby pedestrian passes the alert to peers within one short street span.
+            for (i in 0..5) if (heard[i] || suspicion[i] > .28f) {
+                for (j in 0..5) if (abs(x[i]-x[j]) < 92f) suspicion[j] = (suspicion[j] + .075f).coerceAtMost(1f)
+            }
+        } else {
+            for (i in 0..5) suspicion[i] = (suspicion[i] - .035f).coerceAtLeast(0f)
+        }
+        val peak = suspicion.maxOrNull() ?: 0f
+        return when {
+            scream -> "SCATTER"
+            intensity >= .24f -> "DUCK"
+            peak >= .72f -> "CONFRONT"
+            peak >= .36f -> "INVESTIGATE"
+            baseEvent == "ERROR" -> "DUCK"
+            baseEvent != "IDLE" -> baseEvent
+            else -> "IDLE"
+        }
+    }
+}
+
 /** Scene coordinates: far sidewalk y=257..268; road lanes y=278,295;
  * near sidewalk y=308..324. Coordinates are in the shared 530x440 viewport. */
 private class StreetFX {
@@ -269,13 +307,15 @@ private class StreetFX {
         for(i in 0..4) n.drawCircle(x-24f+i*12f,y+11f,2f,p)
     }
     // Ground-contact painter order: far pedestrians, far traffic, near traffic, near pedestrians.
-    fun actors(n: NativeCanvas,p: Paint,t: Double,density: String,event: String) {
+    fun actors(n: NativeCanvas,p: Paint,t: Double,density: String,event: String,loudness: Float,reducedMotion: Boolean) {
         val cap = when (density) { "Off" -> 0; "Packed" -> 6; else -> 3 }
         if (cap == 0) { traffic(n,p,t,false); traffic(n,p,t,true); return }
         people(n,p,t,false,cap,event)
         traffic(n,p,t,false)
         traffic(n,p,t,true)
         people(n,p,t,true,cap,event)
+        if (!reducedMotion && (loudness >= .16f || event == "SCREAM")) drawHearingBillboards(n,p,t,cap,loudness,event,reducedMotion)
+        else if (reducedMotion && (loudness >= .16f || event == "SCREAM")) drawHearingBillboards(n,p,t,cap,loudness,event,true)
     }
     private enum class Mood { WALK, DELI, WAIT, CROSS, TALK, PHONE, REACT }
     private data class Ped(val x: Float, val y: Float, val dir: Float, val mood: Mood, val phase: Double, val visible: Boolean = true)
@@ -345,13 +385,56 @@ private class StreetFX {
         }
     }
 
+    private fun drawHearingBillboards(n: NativeCanvas,p: Paint,t: Double,cap: Int,loudness: Float,event: String,reducedMotion: Boolean) {
+        val heard = (0 until cap).mapNotNull { id ->
+            val ped = pedestrian(id,t)
+            if (ped.visible && ped.x in 12f..518f) Triple(id,ped,abs(ped.x-265f)) else null
+        }.sortedBy { it.third }.take(3)
+        heard.forEachIndexed { index, item ->
+            val (id,ped,_) = item
+            val attack = (loudness.coerceIn(0f,1f) * 1.8f).coerceIn(0f,1f)
+            val ease = if (reducedMotion) 1f else (0.76f + 0.24f * (1f - kotlin.math.exp(-((t * 7.0) % 3.0 + .2))).toFloat()).coerceIn(.76f,1f)
+            val cx = ped.x.coerceIn(30f,500f)
+            val top = ped.y - 61f - index * 2f
+            val scale = ease * (1f + attack * .12f)
+            n.save()
+            n.scale(scale,scale,cx,top+19f)
+            p.style=Paint.Style.FILL
+            p.color=0xee101a2a.toInt()
+            n.drawRoundRect(cx-22f,top,cx+22f,top+39f,9f,9f,p)
+            p.color=0xffe5b85c.toInt()
+            p.style=Paint.Style.STROKE
+            p.strokeWidth=1.6f
+            n.drawRoundRect(cx-22f,top,cx+22f,top+39f,9f,9f,p)
+            p.style=Paint.Style.FILL
+            p.color=0xffe6bd8c.toInt()
+            n.drawOval(cx-15f,top+3f,cx+15f,top+31f,p)
+            // Oversized alert eyes with gaze tracking toward the sound source.
+            p.color=0xfff8f2e8.toInt()
+            n.drawOval(cx-12f,top+10f,cx-2f,top+20f,p)
+            n.drawOval(cx+2f,top+10f,cx+12f,top+20f,p)
+            p.color=0xff182333.toInt()
+            val gaze = ((265f-cx)/180f).coerceIn(-1f,1f)*2.1f
+            n.drawCircle(cx-6f+gaze,top+15f,2.7f,p)
+            n.drawCircle(cx+7f+gaze,top+15f,2.7f,p)
+            p.color=0xff302027.toInt()
+            n.drawOval(cx-3.5f,top+23f,cx+3.5f,top+28f+attack*2f,p)
+            p.color=0xffe5b85c.toInt()
+            p.textSize=5.2f
+            p.typeface=android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD)
+            p.textAlign=Paint.Align.CENTER
+            n.drawText(if(event=="SCREAM") "WHAT WAS THAT?" else "YOU HEAR THAT?",cx,top+36f,p)
+            n.restore()
+        }
+    }
+
     fun people(n: NativeCanvas,p: Paint,t: Double, near: Boolean, cap: Int, event: String) {
         p.style=Paint.Style.FILL
         for(i in 0 until cap) {
             var a = pedestrian(i,t)
             if (!a.visible || ((a.y >= 300f) != near) || a.x < -24f || a.x > 554f) continue
             val role = when (i) { 0, 1 -> "STOOP / DELI WATCHER"; 2 -> "LOOKOUT"; else -> "WALKER" }
-            val eventReact = event == "THINKING" || event == "VOICE" || event == "SPY" || event == "ERROR"
+            val eventReact = event in setOf("THINKING","VOICE","SPY","ERROR","SCREAM","LOUD","DUCK","SCATTER","INVESTIGATE","CONFRONT")
             val reactWindow = eventReact && (t * 12.5 % 2.4) < 1.15
             val reacting = ((t % 70.0 in 32.0..40.0) || reactWindow) && a.x in 35f..495f
             val mood = if (reacting) Mood.REACT else if (event == "VOICE" && role == "LOOKOUT") Mood.TALK else a.mood
@@ -372,9 +455,10 @@ private class StreetFX {
                 val car = engine.vehicle(t, lane, idx)
                 abs((car.x + car.width * car.scale * .5f) - a.x) < 27f
             } }
-            val yielding = vehicleNear && a.y >= 300f
+            val yielding = (vehicleNear || event == "DUCK" || event == "SCATTER") && a.y >= 300f
             val exitOffset = if (event == "EXIT" && role == "LOOKOUT") 22f else 0f
-            val x = a.x + separation.coerceIn(-5f,5f) + (if(reacting || yielding) -a.dir*4f else 0f) + a.dir*exitOffset
+            val scatter = if (event == "SCATTER") 10f else 0f
+            val x = a.x + separation.coerceIn(-5f,5f) + (if(reacting || yielding) -a.dir*4f else 0f) + a.dir*(exitOffset + scatter)
             val y = a.y
             val scale = .64f+(y-260f)*.008f
             val moving = mood == Mood.WALK || mood == Mood.CROSS
