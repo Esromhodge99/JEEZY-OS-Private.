@@ -55,7 +55,7 @@ class NativeActivity : ComponentActivity() {
         val prefs = getSharedPreferences("jeezy_native", MODE_PRIVATE)
         setContent {
             var endpoint by remember { mutableStateOf(prefs.getString("endpoint", "https://api.openai.com/v1/chat/completions") ?: "https://api.openai.com/v1/chat/completions") }
-            var model by remember { mutableStateOf(prefs.getString("model", "gpt-6.2-sol") ?: "gpt-6.2-sol") }
+            var model by remember { mutableStateOf(prefs.getString("model", "gpt-5.4-mini") ?: "gpt-5.4-mini") }
             var fallbackModel by remember { mutableStateOf(prefs.getString("fallback_model", "") ?: "") }
             var key by remember { mutableStateOf(SecureKeyStore.read(this@NativeActivity)) }
             var prompt by remember { mutableStateOf("") }
@@ -505,12 +505,18 @@ class NativeActivity : ComponentActivity() {
                                     Checkbox(checked = spyTalkEnabled, onCheckedChange = { spyTalkEnabled = it; prefs.edit().putBoolean("spy_talk", it).apply() })
                                     Text("Enable Spy's jump-and-talk animation", color = Color.White)
                                 }
+                                Text("STYLE PROMPT  ·  " + when {
+                                    voicePreset.startsWith("Bronx") || voicePreset.startsWith("Brooklyn") || voicePreset.startsWith("Queens") -> "Original NYC rhythm: quick, confident, conversational, never an impersonation."
+                                    voicePreset.contains("Cartoon") || voicePreset.contains("Goofy") -> "Original cartoon archetype: playful, expressive, energetic timing."
+                                    voicePreset.contains("Deadpan") || voicePreset.contains("Sarcasm") -> "Dry timing, understated emphasis, measured pace."
+                                    else -> "Distinct original archetype with clear diction and expressive pacing."
+                                }, color = Color(0xFFB5C0D0), fontSize = 11.sp)
                                 Button(onClick = {
                                     activeSpeaker = "jeezy"
                                     offlineVoices.firstOrNull { it.name == selectedVoice }?.let { speech.voice = it }
                                     applyVoicePreset()
-                                    speech.speak("Jeezy voice test. What's good?", TextToSpeech.QUEUE_FLUSH, null, "jeezy-test")
-                                }, enabled = ttsReady) { Text("TEST JEEZY VOICE") }
+                                    speech.speak("What's good? You know how we do it. Keep it moving, keep it smooth.", TextToSpeech.QUEUE_FLUSH, null, "jeezy-test")
+                                }, enabled = ttsReady) { Text("PREVIEW SELECTED VOICE  ·  1 TAP") }
                                 Button(onClick = {
                                     activeSpeaker = "spy"
                                     offlineVoices.firstOrNull { it.name == selectedSpyVoice }?.let { speech.voice = it }
