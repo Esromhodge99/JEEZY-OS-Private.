@@ -254,7 +254,7 @@ private class CrowdDirector {
         val peak = suspicion.maxOrNull() ?: 0f
         return when {
             scream -> "SCATTER"
-            intensity >= .24f -> "DUCK"
+            intensity >= .16f -> "DUCK"
             peak >= .72f -> "CONFRONT"
             peak >= .36f -> "INVESTIGATE"
             baseEvent == "ERROR" -> "DUCK"
@@ -314,7 +314,7 @@ private class StreetFX {
         traffic(n,p,t,false)
         traffic(n,p,t,true)
         people(n,p,t,true,cap,event)
-        if (loudness >= .16f || event == "SCREAM") drawHearingBillboards(n,p,t,cap,loudness,event,reducedMotion)
+        if (loudness >= .08f || event == "SCATTER") drawHearingBillboards(n,p,t,cap,loudness,event,reducedMotion)
     }
     private enum class Mood { WALK, DELI, WAIT, CROSS, TALK, PHONE, REACT }
     private data class Ped(val x: Float, val y: Float, val dir: Float, val mood: Mood, val phase: Double, val visible: Boolean = true)
@@ -395,7 +395,7 @@ private class StreetFX {
             val ease = if (reducedMotion) 1f else (0.76f + 0.24f * (1f - kotlin.math.exp(-((t * 7.0) % 3.0 + .2))).toFloat()).coerceIn(.76f,1f)
             val cx = ped.x.coerceIn(30f,500f)
             val top = ped.y - 61f - index * 2f
-            val scale = ease * (1f + attack * .12f)
+            val scale = ease * (1f + if (reducedMotion) 0f else attack * .28f)
             n.save()
             n.scale(scale,scale,cx,top+19f)
             p.style=Paint.Style.FILL
@@ -416,7 +416,10 @@ private class StreetFX {
             val gaze = ((265f-cx)/180f).coerceIn(-1f,1f)*2.1f
             n.drawCircle(cx-6f+gaze,top+15f,2.7f,p)
             n.drawCircle(cx+7f+gaze,top+15f,2.7f,p)
+            p.color=0xff8d584c.toInt()
+            n.drawCircle(cx-13f,top+22f,2.1f,p); n.drawCircle(cx+13f,top+22f,2.1f,p)
             p.color=0xff302027.toInt()
+            n.drawLine(cx-12f,top+8f,cx-2f,top+7f,p); n.drawLine(cx+2f,top+7f,cx+12f,top+8f,p)
             n.drawOval(cx-3.5f,top+23f,cx+3.5f,top+28f+attack*2f,p)
             p.color=0xffe5b85c.toInt()
             p.textSize=5.2f
