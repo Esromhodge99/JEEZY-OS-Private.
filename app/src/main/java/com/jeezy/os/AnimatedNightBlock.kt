@@ -52,9 +52,11 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
     val reactionPath = remember { android.graphics.Path() }
     var elapsed by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
-        val start = withFrameMillis { it }
-        var last = start
-        while (true) withFrameMillis { if (it-last >= 33L) { elapsed = it-start; last=it } }
+        val start = withFrameNanos { it }
+        while (true) {
+            val frame = withFrameNanos { it }
+            elapsed = (frame - start) / 1_000_000L
+        }
     }
     Canvas(modifier.fillMaxWidth().aspectRatio(530f / 440f).clipToBounds()) {
         drawIntoCanvas { c ->
@@ -124,11 +126,7 @@ fun AnimatedNightBlock(talking: Boolean = false, spyTalking: Boolean = false, re
             p.strokeWidth = 1.4f
             p.color = 0xffd5ad61.toInt()
             n.drawRect(2f, 2f, size.width - 2f, size.height - 2f, p)
-            for (cx in listOf(8f, size.width - 8f)) {
-                for (cy in listOf(8f, size.height - 8f)) {
-                    n.drawCircle(cx, cy, 3f + (sin(t * 1.5) + 1).toFloat(), p)
-                }
-            }
+            // No decorative corner rivets: keep the portrait frame clean.
 
         }
     }
