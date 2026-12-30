@@ -34,7 +34,7 @@ internal class StreetPeople3D {
         fun ch(shift: Int) = (((c shr shift) and 255)*light).toInt().coerceIn(0,255)
         return (255 shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
-    private data class Pose(val id: Int, val direction: Int, val step: Int, val talking: Boolean, val yawStep: Int)
+    private data class Pose(val id: Int, val direction: Int, val step: Int, val talking: Boolean, val headTurn: Int, val yawStep: Int)
     private val cache = android.util.LruCache<Pose, android.graphics.Bitmap>(96)
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55e5b85c; style = Paint.Style.STROKE; strokeWidth = 1.35f }
@@ -43,9 +43,9 @@ internal class StreetPeople3D {
              moving: Boolean, talking: Boolean, id: Int, dir: Float, frame: Int, headYaw: Float = 0f) {
         val step = if (moving) ((stride / (7f * scale).coerceAtLeast(1f)) * 3f).roundToInt().coerceIn(-3, 3) else 0
         val yawStep = (headYaw.coerceIn(-0.82f, 0.82f) * 10f).roundToInt()
-        val key = Pose(Math.floorMod(id, 14), if (dir < 0) -1 else 1, step, talking, yawStep)
+        val key = Pose(Math.floorMod(id, 14), if (dir < 0) -1 else 1, step, talking, if (talking) Math.floorMod(frame, 5) - 2 else 0, yawStep)
         val bitmap = cache.get(key) ?: android.graphics.Bitmap.createBitmap(128, 192, android.graphics.Bitmap.Config.ARGB_8888).also {
-            render(Canvas(it), 64f, 180f, 2.4f, step * 7f * 2.4f / 3f, 0f, step != 0, talking, key.id, key.direction.toFloat(), frame, key.yawStep / 10f)
+            render(Canvas(it), 64f, 180f, 2.4f, step * 7f * 2.4f / 3f, 0f, step != 0, talking, key.id, key.direction.toFloat(), key.headTurn + 2, key.yawStep / 10f)
             cache.put(key, it)
         }
         val ratio = scale / 2.4f
@@ -82,8 +82,11 @@ internal class StreetPeople3D {
                 val zz=rawX*sin(yaw)+rawZ*cos(yaw)
                 val py=yy*ct-zz*st
                 val pz=yy*st+zz*ct
-                val lx=cx+xx
-                val lz=z+pz
+                val rawLx=cx+xx
+                val rawLz=z+pz
+                val pivotDz=rawLz-lean
+                val lx=rawLx*cos(yaw)-pivotDz*sin(yaw)
+                val lz=lean+rawLx*sin(yaw)+pivotDz*cos(yaw)
                 return V(lx*cy+lz*sy,h+py,lz*cy-lx*sy)
             }
             for (f in sphere) {
