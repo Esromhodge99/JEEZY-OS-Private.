@@ -57,6 +57,7 @@ class NativeActivity : ComponentActivity() {
             val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap -> photo = bitmap }
             var state by remember { mutableStateOf(ChatState()) }
             var videoChat by remember { mutableStateOf(false) }
+            var facePresent by remember { mutableStateOf(false) }
             var autoVoice by remember { mutableStateOf(false) }
             var autoMessage by remember { mutableStateOf("") }
             var knowledge by remember { mutableStateOf(KnowledgeLibrary.read(this@NativeActivity)) }
@@ -183,7 +184,7 @@ class NativeActivity : ComponentActivity() {
                         } else if (videoChat) {
                             Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("JEEZY / VIDEO CHAT", color = Color(0xFFE5B85C))
-                                AnimatedNightBlock(assistantSpeaking, spySpeaking && spyTalkEnabled, reactionFor(turns.lastOrNull { it.role == "user" }?.content ?: ""))
+                                AnimatedNightBlock(assistantSpeaking, spySpeaking && spyTalkEnabled, if (facePresent) reactionFor(turns.lastOrNull { it.role == "user" }?.content ?: "").ifEmpty { "attentive" } else "")
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("YOUR FRONT CAMERA")
                                     TextButton(onClick = {
@@ -192,7 +193,7 @@ class NativeActivity : ComponentActivity() {
                                         else speechPermission.launch(android.Manifest.permission.RECORD_AUDIO)
                                     }) { Text(if (autoVoice) "MIC ON" else "AUTO MIC") }
                                 }
-                                FrontCameraPreview(Modifier.fillMaxWidth().weight(1f))
+                                FrontCameraPreview(Modifier.fillMaxWidth().weight(1f), onFacePresence = { facePresent = it })
                                 Text("Face presence is detected locally. Expressions respond to spoken words, not inferred human emotions. Video is not sent to the AI.", fontSize = 12.sp)
                             }
                         } else if (systems) {
